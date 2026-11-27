@@ -52,6 +52,10 @@ public class RuntimeServer implements AutoCloseable {
         return userMap.get(socket);
     }
 
+    public void removeUser(SocketChannel socket) {
+        userMap.remove(socket);
+    }
+
     public void endConnection(SocketChannel socket) {
         sslEngineMap.get(socket).closeOutbound();
         try {

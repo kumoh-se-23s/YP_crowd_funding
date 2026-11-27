@@ -72,4 +72,9 @@ public class RequestEvent {
     public void login(LoginUser user) {
         server.addUser(srcSocket, user);
     }
+
+    // 연결은 유지하고 로그인 정보만 해제
+    public void logout() {
+        server.removeUser(srcSocket);
+    }
 }

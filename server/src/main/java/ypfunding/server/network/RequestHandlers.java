@@ -9,8 +9,47 @@ import ypfunding.server.exception.BusinessException;
 import java.nio.ByteBuffer;
 
 public enum RequestHandlers {
+    // ===== 공통 – 계정 =====
     LOGIN(RequestPackets.LOGIN, new LoginPacketHandler()),
+    SIGNUP(RequestPackets.SIGNUP, new SignupPacketHandler()),
+    LOGOUT(RequestPackets.LOGOUT, new LogoutPacketHandler()),
+    MY_INFO(RequestPackets.MY_INFO, new MyInfoPacketHandler()),
+    PROFILE_UPDATE(RequestPackets.PROFILE_UPDATE, new ProfileUpdatePacketHandler()),
+    PASSWORD_CHANGE(RequestPackets.PASSWORD_CHANGE, new PasswordChangePacketHandler()),
+
+    // ===== 공통 – 프로젝트 조회 =====
+    PROJECT_LIST(RequestPackets.PROJECT_LIST, new ProjectListPacketHandler()),
+    PROJECT_SEARCH(RequestPackets.PROJECT_SEARCH, new ProjectSearchPacketHandler()),
+    PROJECT_FILTER(RequestPackets.PROJECT_FILTER, new ProjectFilterPacketHandler()),
+    PROJECT_DETAIL(RequestPackets.PROJECT_DETAIL, new ProjectDetailPacketHandler()),
+    REWARD_LIST(RequestPackets.REWARD_LIST, new RewardListPacketHandler()),
+    REVIEW_LIST(RequestPackets.REVIEW_LIST, new ReviewListPacketHandler()),
+
+    // ===== 서포터 =====
     FUND(RequestPackets.FUND, new FundPacketHandler()),
+    FUND_CANCEL(RequestPackets.FUND_CANCEL, new FundCancelPacketHandler()),
+    MY_FUNDS(RequestPackets.MY_FUNDS, new MyFundsPacketHandler()),
+    REVIEW_WRITE(RequestPackets.REVIEW_WRITE, new ReviewWritePacketHandler()),
+    LIKE_TOGGLE(RequestPackets.LIKE_TOGGLE, new LikeTogglePacketHandler()),
+
+    // ===== 메이커 =====
+    PROJECT_CREATE(RequestPackets.PROJECT_CREATE, new ProjectCreatePacketHandler()),
+    PROJECT_RESUBMIT(RequestPackets.PROJECT_RESUBMIT, new ProjectResubmitPacketHandler()),
+    REWARD_CREATE(RequestPackets.REWARD_CREATE, new RewardCreatePacketHandler()),
+    REWARD_UPDATE(RequestPackets.REWARD_UPDATE, new RewardUpdatePacketHandler()),
+    MY_PROJECTS(RequestPackets.MY_PROJECTS, new MyProjectsPacketHandler()),
+    FUNDING_STATUS(RequestPackets.FUNDING_STATUS, new FundingStatusPacketHandler()),
+    PROJECT_FUNDERS(RequestPackets.PROJECT_FUNDERS, new ProjectFundersPacketHandler()),
+
+    // ===== 관리자 =====
+    PENDING_PROJECTS(RequestPackets.PENDING_PROJECTS, new PendingProjectsPacketHandler()),
+    PROJECT_APPROVE(RequestPackets.PROJECT_APPROVE, new ProjectApprovePacketHandler()),
+    PROJECT_REJECT(RequestPackets.PROJECT_REJECT, new ProjectRejectPacketHandler()),
+    ALL_PROJECTS(RequestPackets.ALL_PROJECTS, new AllProjectsPacketHandler()),
+    SUPPORT_STATUS(RequestPackets.SUPPORT_STATUS, new SupportStatusPacketHandler()),
+    ADMIN_LIST(RequestPackets.ADMIN_LIST, new AdminListPacketHandler()),
+
+    // ===== 테스트 =====
     MESSAGE(RequestPackets.MESSAGE, new MessagePacketHandler()),
     ;
 
@@ -43,7 +82,7 @@ public enum RequestHandlers {
 
     //로그인 안 해도 쓸 수 있는 기능인지 리턴
     private boolean isPublic() {
-        return this == LOGIN || this == MESSAGE;
+        return this == LOGIN || this == SIGNUP || this == MESSAGE;
     }
 
     public void handle(RequestEvent event, ByteBuffer payload) {
