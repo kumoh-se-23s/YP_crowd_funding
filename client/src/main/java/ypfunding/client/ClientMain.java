@@ -1,45 +1,54 @@
-//package ypfunding.client;
-//
-//import ypfunding.client.session.ClientSession;
-//import ypfunding.client.util.ConsoleIO;
-//import ypfunding.client.view.AdminCliView;
-//import ypfunding.client.view.AuthCliView;
-//import ypfunding.client.view.MakerCliView;
-//import ypfunding.client.view.ProjectDetailCliView;
-//import ypfunding.common.type.UserType;
-//import ypfunding.server.bootstrap.AppContext;
-//
-///**
-// * 크라우드펀딩 2차 CLI 프로그램의 메인 진입점.
-// * AppContext를 초기화하고 로그인 상태 및 사용자 역할(MAKER, ADMIN, SUPPORTER)에 따라 화면을 분기
-// */
-//public class ClientMain {
-//
-//    public static void main(String[] args) {
-//        try (AppContext context = new AppContext()) {
-//            AuthCliView authView = new AuthCliView(context);
-//            ProjectDetailCliView detailView = new ProjectDetailCliView(context);
-//            MakerCliView makerView = new MakerCliView(context, authView, detailView);
-//            AdminCliView adminView = new AdminCliView(context, detailView);
-//
-//            boolean running = true;
-//            while (running) {
-//                if (!ClientSession.isLoggedIn()) {
-//                    running = authView.showAnonymousMenu();
-//                } else {
-//                    UserType role = ClientSession.getUserType();
-//                    if (role == UserType.MAKER) {
-//                        makerView.showMainMenu();
-//                    } else if (role == UserType.ADMIN) {
-//                        adminView.showMainMenu();
-//                    } else if (role == UserType.SUPPORTER) {
-//                        // supporter CLI
-//                    }
-//                }
-//            }
-//            System.out.println("프로그램을 종료합니다. 이용해 주셔서 감사합니다.");
-//        } catch (Exception e) {
-//            ConsoleIO.printlnError("시스템 초기화 또는 실행 중 치명적 오류가 발생했습니다: " + e.getMessage());
-//        }
-//    }
-//}
+package ypfunding.client;
+
+import ypfunding.client.network.ClientNetworkConnector;
+import ypfunding.client.network.ClientTCPConnector;
+import ypfunding.client.session.ClientSession;
+import ypfunding.client.util.ConsoleIO;
+import ypfunding.client.view.AdminCliView;
+import ypfunding.client.view.AuthCliView;
+import ypfunding.client.view.MakerCliView;
+import ypfunding.client.view.ProjectDetailCliView;
+import ypfunding.common.type.UserType;
+
+/**
+ * ClientTCPConnector로 서버에 연결하고 로그인 상태 및 사용자 역할(MAKER, ADMIN, SUPPORTER)에 따라 화면을 분기
+ */
+public class ClientMain {
+
+    public static void main(String[] args) {
+        try (ClientNetworkConnector connector = new ClientTCPConnector()) {
+            System.out.println("서버에 접속 중...");
+            connector.start();
+            System.out.println("서버 접속 완료");
+
+            AuthCliView authView = new AuthCliView(connector);
+            ProjectDetailCliView detailView = new ProjectDetailCliView(connector);
+            MakerCliView makerView = new MakerCliView(connector, authView, detailView);
+            AdminCliView adminView = new AdminCliView(connector, authView, detailView);
+            // TODO [D]
+            // SupporterCliView supporterView = new SupporterCliView(connector, authView, detailView);
+
+            boolean running = true;
+            while (running) {
+                if (!ClientSession.isLoggedIn()) {
+                    running = authView.showAnonymousMenu();
+                } else {
+                    UserType role = ClientSession.getUserType();
+                    if (role == UserType.MAKER) {
+                        makerView.showMainMenu();
+                    } else if (role == UserType.ADMIN) {
+                        adminView.showMainMenu();
+                    } else if (role == UserType.SUPPORTER) {
+                        // TODO [D]
+                        // supporterView.showMainMenu();
+                        ConsoleIO.printlnError("서포터 완료되면 이거랑 아래 로그아웃 지우고 위 주석 푸시면 됩니다");
+                        authView.logout();
+                    }
+                }
+            }
+            System.out.println("프로그램을 종료합니다. 이용해 주셔서 감사합니다.");
+        } catch (Exception e) {
+            ConsoleIO.printlnError("서버 연결 또는 실행 중 오류가 발생했습니다: " + e.getMessage());
+        }
+    }
+}

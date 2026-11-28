@@ -208,6 +208,11 @@ public class ProjectDetailCliView {
 
         Path targetDir = ConsoleIO.readPath("• 다운로드 저장할 로컬 디렉토리 경로 입력 (원본과 다른 디렉토리) : ", false);
 
+        if (Files.exists(targetDir) && !Files.isDirectory(targetDir)) {
+            ConsoleIO.printlnError("파일 경로가 아니라 저장할 디렉토리(폴더) 경로를 입력해 주세요.");
+            return;
+        }
+
         if (!FileUtil.isDifferentDirectory(sourceDir, targetDir)) {
             ConsoleIO.printlnError("원본 이미지와 다른 로컬 디렉토리 경로를 입력해 주세요.");
             return;
@@ -249,7 +254,6 @@ public class ProjectDetailCliView {
             ConsoleIO.printlnError("프로젝트 상세 조회 중 오류가 발생했습니다: " + e.getMessage());
         }
 
-        ConsoleIO.printlnError("프로젝트 상세 패킷(0x09 -> 0x05) 핸들러 연동 대기 중입니다.");
         return null;
     }
 

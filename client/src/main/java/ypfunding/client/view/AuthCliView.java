@@ -125,7 +125,6 @@ public class AuthCliView {
          request.setName(name);
          request.setAddress(address);
          sendSimpleResultRequest(request, "회원가입이 완료되었습니다!");
-        ConsoleIO.printlnError("회원가입 패킷(0x01) 핸들러 연동 대기 중입니다. (입력 아이디: " + loginId + ")");
     }
 
     /**

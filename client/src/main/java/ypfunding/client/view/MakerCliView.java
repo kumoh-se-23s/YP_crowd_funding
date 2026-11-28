@@ -4,14 +4,7 @@ import ypfunding.client.network.ClientNetworkConnector;
 import ypfunding.client.session.ClientSession;
 import ypfunding.client.util.ConsoleIO;
 import ypfunding.common.constant.DomainRules;
-import ypfunding.common.dto.FundingStatusDTO;
-import ypfunding.common.dto.FundingSupporterDTO;
-import ypfunding.common.dto.ImageDTO;
-import ypfunding.common.dto.ProjectDTO;
-import ypfunding.common.dto.ProjectDetailDTO;
-import ypfunding.common.dto.ProjectQueryDTO;
-import ypfunding.common.dto.RewardDTO;
-import ypfunding.common.dto.RewardStatusDTO;
+import ypfunding.common.dto.*;
 import ypfunding.common.protocol.packets.Packet;
 import ypfunding.common.protocol.packets.request.RequestFundingStatusPacket;
 import ypfunding.common.protocol.packets.request.RequestMyProjectsPacket;
@@ -115,8 +108,6 @@ public class MakerCliView {
         request.setRewards(rewards);
 
         sendResultRequest(request, "프로젝트 등록 신청이 완료되었습니다! (상태: PENDING)");
-
-        ConsoleIO.printlnError("프로젝트 등록 신청 패킷(0x11) 핸들러 연동 대기 중입니다. (입력 리워드 수: " + rewards.size() + "개)");
     }
 
     private ProjectDTO promptProjectBasicInfo() {
@@ -378,12 +369,19 @@ public class MakerCliView {
             return false;
         }
 
-        fetchProjectDetail(projectId);
+        ProjectDetailDTO detail = fetchProjectDetail(projectId);
+        RejectDTO latestReject = (detail != null) ? detail.getLatestRejectReason() : null;
+
         System.out.println();
         ConsoleIO.printDoubleLine();
-        System.out.printf(" [반려된 프로젝트 #%d 수정·재신청]%n", projectId);
+        System.out.printf(" [반려된 프로젝트 #%d 거절 사유 확인]%n", projectId);
         ConsoleIO.printSingleLine();
-        System.out.println("• 최근 거절 사유 : (상세 응답 패킷 0x05 연동 시 표시)");
+        if (latestReject != null) {
+            System.out.println("• 최근 거절 사유 : " + latestReject.getReason());
+            System.out.println("• 거절 일시 : " + DateTimeUtil.formatDateTime(latestReject.getCreatedAt()));
+        } else {
+            System.out.println("• 등록된 거절 사유 이력이 없습니다.");
+        }
         ConsoleIO.printDoubleLine();
 
         if (!ConsoleIO.readYesNo("• 프로젝트를 수정하여 재신청하시겠습니까? (y/n) : ")) {
