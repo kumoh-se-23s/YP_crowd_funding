@@ -7,6 +7,8 @@ public class PasswordChangePacketHandler implements RequestHandler<RequestPasswo
 
     @Override
     public void handle(RequestEvent event, RequestPasswordChangePacket packet) {
-        // TODO
+        event.getServer().getAppContext().getAuthService()
+                .changePassword(event.getLoginUser(), packet.getCurrentPassword(), packet.getNewPassword());
+        event.success();
     }
 }

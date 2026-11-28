@@ -1,12 +1,18 @@
 package ypfunding.server.network;
 
+import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.protocol.packets.request.RequestProjectDetailPacket;
+import ypfunding.common.protocol.packets.response.ResponseProjectDetailPacket;
 
 // 프로젝트 상세 핸들러 [REQUEST 0x09 → RESPONSE 0x05]
 public class ProjectDetailPacketHandler implements RequestHandler<RequestProjectDetailPacket> {
 
     @Override
     public void handle(RequestEvent event, RequestProjectDetailPacket packet) {
-        // TODO
+        ProjectDetailDTO detail = event.getServer().getAppContext().getProjectService()
+                .getProjectDetail(event.getLoginUser(), packet.getProjectId());
+        ResponseProjectDetailPacket response = new ResponseProjectDetailPacket();
+        response.setDetail(detail);
+        event.reply(response);
     }
 }

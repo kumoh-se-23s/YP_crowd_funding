@@ -7,6 +7,8 @@ public class ProjectApprovePacketHandler implements RequestHandler<RequestProjec
 
     @Override
     public void handle(RequestEvent event, RequestProjectApprovePacket packet) {
-        // TODO
+        event.getServer().getAppContext().getAdminService()
+                .approveProject(event.getLoginUser(), packet.getProjectId());
+        event.success();
     }
 }

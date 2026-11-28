@@ -4,6 +4,7 @@ import ypfunding.common.constant.DomainRules;
 import ypfunding.common.dto.ImageDTO;
 import ypfunding.common.dto.ProjectDTO;
 import ypfunding.common.dto.ProjectDetailDTO;
+import ypfunding.common.dto.RejectDTO;
 import ypfunding.common.dto.ReviewDTO;
 import ypfunding.common.dto.RewardDTO;
 import ypfunding.common.type.ApprovalStatus;
@@ -15,12 +16,23 @@ import ypfunding.server.persistence.TransactionManager;
 import ypfunding.server.persistence.dao.ImageDAO;
 import ypfunding.server.persistence.dao.ProjectsDAO;
 import ypfunding.server.persistence.dao.ReviewsDAO;
+import ypfunding.server.persistence.dao.RejectDAO;
 import ypfunding.server.persistence.dao.RewardsDAO;
+import ypfunding.server.persistence.dao.Tables;
+import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
+import ypfunding.server.persistence.dao.dynamicsql.col.SimpleOrderBySelector;
+import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
+import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticConditionOperator;
+import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTable;
+import ypfunding.server.persistence.dao.dynamicsql.token.ColumnValueToken;
+import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 import ypfunding.common.util.FileUtil;
 import ypfunding.server.util.UserUtils;
 
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -67,7 +79,7 @@ public class ProjectService extends Service {
         validateProjectFields(projectDTO);
 
         return transactionManager.execute(conn ->
-            insertPendingProject(conn, loginUser.userId(), projectDTO)
+                insertPendingProject(conn, loginUser.userId(), projectDTO)
         );
     }
 
@@ -168,6 +180,9 @@ public class ProjectService extends Service {
             detailDTO.setRewards(rewards);
             detailDTO.setRewardIdsWithImage(findRewardIdsWithImage(conn, rewards));
             detailDTO.setReviews(reviewsDAO.findAll(conn, projectId));
+            if (project.getApprovalStatus() == ApprovalStatus.REJECTED) {
+                detailDTO.setLatestRejectReason(findLatestRejectReason(conn, projectId));
+            }
             return detailDTO;
         });
     }
@@ -459,5 +474,27 @@ public class ProjectService extends Service {
             }
         }
         return rewardIdsWithImage;
+    }
+
+    private RejectDTO findLatestRejectReason(Connection conn, long projectId) throws SQLException {
+        try (ResultSet rs = SQLSelect.allColumns(new DirectReferenceTable(Tables.REJECT))
+                .addCondition(new BasicCondition(
+                        new ColumnValueToken(RejectDAO.Columns.PROJECT_ID),
+                        ArithmeticConditionOperator.EQ,
+                        new UserValueToken(projectId)))
+                .orderBy(
+                        new SimpleOrderBySelector(RejectDAO.Columns.CREATED_AT, false),
+                        new SimpleOrderBySelector(RejectDAO.Columns.REJECTREASON_ID, false))
+                .execute(conn)) {
+            if (rs.next()) {
+                RejectDTO dto = new RejectDTO();
+                dto.setRejectReasonId(rs.getLong(RejectDAO.Columns.REJECTREASON_ID.toString()));
+                dto.setProjectId(rs.getLong(RejectDAO.Columns.PROJECT_ID.toString()));
+                dto.setReason(rs.getString(RejectDAO.Columns.REASON.toString()));
+                dto.setCreatedAt(rs.getObject(RejectDAO.Columns.CREATED_AT.toString(), LocalDateTime.class));
+                return dto;
+            }
+            return null;
+        }
     }
 }

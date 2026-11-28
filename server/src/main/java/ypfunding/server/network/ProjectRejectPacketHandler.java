@@ -7,6 +7,8 @@ public class ProjectRejectPacketHandler implements RequestHandler<RequestProject
 
     @Override
     public void handle(RequestEvent event, RequestProjectRejectPacket packet) {
-        // TODO
+        event.getServer().getAppContext().getAdminService()
+                .rejectFund(event.getLoginUser(), packet.getProjectId(), packet.getReason());
+        event.success();
     }
 }

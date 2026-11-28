@@ -7,6 +7,8 @@ public class SignupPacketHandler implements RequestHandler<RequestSignupPacket> 
 
     @Override
     public void handle(RequestEvent event, RequestSignupPacket packet) {
-        // TODO
+        event.getServer().getAppContext().getAuthService()
+                .signup(packet.getLoginId(), packet.getPassword(), packet.getName(), packet.getAddress());
+        event.success();
     }
 }

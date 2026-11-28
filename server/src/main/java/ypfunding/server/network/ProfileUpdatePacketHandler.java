@@ -7,6 +7,8 @@ public class ProfileUpdatePacketHandler implements RequestHandler<RequestProfile
 
     @Override
     public void handle(RequestEvent event, RequestProfileUpdatePacket packet) {
-        // TODO
+        event.getServer().getAppContext().getUserService()
+                .updateProfile(event.getLoginUser(), packet.getName(), packet.getAddress());
+        event.success();
     }
 }

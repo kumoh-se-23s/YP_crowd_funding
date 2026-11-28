@@ -14,7 +14,6 @@ import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTable;
 import ypfunding.server.persistence.dao.dynamicsql.token.ColumnValueToken;
 import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 
-import javax.sql.rowset.serial.SerialBlob;
 import java.sql.*;
 
 public class ImageDAO extends DAO {
