@@ -57,10 +57,7 @@ public class RewardsDAO extends DAO {
                 .addTarget(Columns.PRICE, rewardDTO.getPrice())
                 .addTarget(Columns.DESCRIPTION, rewardDTO.getDescription());
 
-        // SQLLogger가 null 파라미터에서 NPE를 던지므로 stock이 null(무제한)이면 addTarget 생략 -> DB에 NULL로 저장됨
-        if (rewardDTO.getStock() != null) {
-            sqlInsert.addTarget(Columns.STOCK, rewardDTO.getStock());
-        }
+        sqlInsert.addTarget(Columns.STOCK, rewardDTO.getStock() != null ? rewardDTO.getStock() : 0L);
 
         sqlInsert.execute(conn);
 

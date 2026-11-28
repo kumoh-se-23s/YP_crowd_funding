@@ -171,7 +171,7 @@ public class ProjectsDAO extends DAO {
         List<ProjectDTO> result = new ArrayList<>();
 
         try (ResultSet rs = SQLSelect.allColumns(new DirectReferenceTable(Tables.PROJECTS))
-                .addCondition(new BasicCondition(new ColumnValueToken(Columns.APPROVAL_STATUS), ArithmeticConditionOperator.EQ, new UserValueToken(ApprovalStatus.APPROVED)))
+                .addCondition(new BasicCondition(new ColumnValueToken(Columns.APPROVAL_STATUS), ArithmeticConditionOperator.EQ, new UserValueToken(ApprovalStatus.APPROVED.name())))
                 .orderBy(sort)
                 .execute(conn)) {
 
