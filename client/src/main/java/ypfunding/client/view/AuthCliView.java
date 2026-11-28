@@ -185,7 +185,6 @@ public class AuthCliView {
                     ClientSession.updateUserDto(current);
                 }
             }
-        ConsoleIO.printlnError("개인정보 수정 패킷(0x04) 핸들러 연동 대기 중입니다. (입력 이름: " + newName + ")");
     }
 
     /**
@@ -201,7 +200,6 @@ public class AuthCliView {
         request.setNewPassword(newPassword);
         sendSimpleResultRequest(request, "비밀번호가 변경되었습니다.");
 
-        ConsoleIO.printlnError("비밀번호 변경 패킷(0x05) 핸들러 연동 대기 중입니다.");
     }
 
     /**

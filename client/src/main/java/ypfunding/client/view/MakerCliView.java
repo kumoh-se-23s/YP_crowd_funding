@@ -228,23 +228,23 @@ public class MakerCliView {
                 return;
             }
 
-            for (ProjectQueryDTO p : myProjects) {
-                Category cat = p.getCategoryName();
+            for (ProjectQueryDTO projectQueryDTO : myProjects) {
+                Category cat = projectQueryDTO.getCategoryName();
                 String catName = (cat != null) ? cat.getDisplayName() : "-";
-                boolean approved = p.getApprovalStatus() == ApprovalStatus.APPROVED;
-                String fundingState = (approved && p.getProjectFundingStatus() != null)
-                        ? p.getProjectFundingStatus().name()
+                boolean approved = projectQueryDTO.getApprovalStatus() == ApprovalStatus.APPROVED;
+                String fundingState = (approved && projectQueryDTO.getProjectFundingStatus() != null)
+                        ? projectQueryDTO.getProjectFundingStatus().name()
                         : "-";
-                String progressText = (approved && p.getFundProgress() != null)
-                        ? String.format("%.1f%%", p.getFundProgress())
+                String progressText = (approved && projectQueryDTO.getFundProgress() != null)
+                        ? String.format("%.1f%%", projectQueryDTO.getFundProgress())
                         : "-";
 
                 System.out.printf(" #%d | %s | %s | %s | %s | %s | %s%n",
-                        p.getProjectId(),
-                        p.getTitle(),
+                        projectQueryDTO.getProjectId(),
+                        projectQueryDTO.getTitle(),
                         catName,
-                        ConsoleIO.formatWon(p.getGoal()),
-                        p.getApprovalStatus().name(),
+                        ConsoleIO.formatWon(projectQueryDTO.getGoal()),
+                        projectQueryDTO.getApprovalStatus().name(),
                         fundingState,
                         progressText);
             }
@@ -306,22 +306,22 @@ public class MakerCliView {
         if (status == null || status.getProject() == null) {
             return;
         }
-        ProjectQueryDTO p = status.getProject();
+        ProjectQueryDTO projectQueryDTO = status.getProject();
 
         System.out.println();
         ConsoleIO.printDoubleLine();
-        System.out.printf(" [프로젝트별 펀딩 현황] #%d %s%n", p.getProjectId(), p.getTitle());
+        System.out.printf(" [프로젝트별 펀딩 현황] #%d %s%n", projectQueryDTO.getProjectId(), projectQueryDTO.getTitle());
         ConsoleIO.printDoubleLine();
         System.out.printf("• 승인 상태 : %s | 진행 상태 : %s%n",
-                p.getApprovalStatus().name(),
-                p.getApprovalStatus() == ApprovalStatus.APPROVED && p.getProjectFundingStatus() != null
-                        ? p.getProjectFundingStatus().name()
+                projectQueryDTO.getApprovalStatus().name(),
+                projectQueryDTO.getApprovalStatus() == ApprovalStatus.APPROVED && projectQueryDTO.getProjectFundingStatus() != null
+                        ? projectQueryDTO.getProjectFundingStatus().name()
                         : "-");
         System.out.printf("• 총 펀딩 금액 : %s / 목표 금액 : %s (달성률: %.1f%%, 참여 서포터: %d명)%n",
-                ConsoleIO.formatWon(p.getSoldPrice()),
-                ConsoleIO.formatWon(p.getGoal()),
-                p.getFundProgress() != null ? p.getFundProgress() : 0.0,
-                p.getSupporterCount() != null ? p.getSupporterCount() : 0L);
+                ConsoleIO.formatWon(projectQueryDTO.getSoldPrice()),
+                ConsoleIO.formatWon(projectQueryDTO.getGoal()),
+                projectQueryDTO.getFundProgress() != null ? projectQueryDTO.getFundProgress() : 0.0,
+                projectQueryDTO.getSupporterCount() != null ? projectQueryDTO.getSupporterCount() : 0L);
 
         System.out.println();
         System.out.println("---------------- [리워드별 신청 / 남은 수량] ----------------");
@@ -378,8 +378,7 @@ public class MakerCliView {
             return false;
         }
 
-        // TODO [패킷 0x09/0x05 응답에 최신 거절 사유(RejectDTO) 포함 시 아래 출력 연결]:
-        // ProjectDetailDTO detail = fetchProjectDetail(projectId);
+        fetchProjectDetail(projectId);
         System.out.println();
         ConsoleIO.printDoubleLine();
         System.out.printf(" [반려된 프로젝트 #%d 수정·재신청]%n", projectId);
@@ -414,6 +413,23 @@ public class MakerCliView {
         request.setRewards(newRewards);
         return sendResultRequest(request,
                 String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: PENDING)", projectId));
+    }
+
+    private ProjectDetailDTO fetchProjectDetail(long projectId) {
+        RequestProjectDetailPacket request = new RequestProjectDetailPacket();
+        request.setProjectId(projectId);
+        try {
+            Packet reply = connector.request(request);
+            if (reply instanceof ResponseProjectDetailPacket response) {
+                return response.getDetail();
+            }
+            printFailure(reply);
+        } catch (TimeoutException e) {
+            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+        } catch (Exception e) {
+            ConsoleIO.printlnError("프로젝트 상세 조회 중 오류가 발생했습니다: " + e.getMessage());
+        }
+        return null;
     }
 
     // =========================================================================
@@ -483,4 +499,5 @@ public class MakerCliView {
             ConsoleIO.printlnError("예상하지 못한 서버 응답입니다: " + reply.getClass().getSimpleName());
         }
     }
+
 }

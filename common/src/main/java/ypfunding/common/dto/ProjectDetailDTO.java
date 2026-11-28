@@ -29,6 +29,7 @@ public class ProjectDetailDTO {
     // 최신순으로 정렬된 프로젝트 리뷰 목록 (평가표 5번)
     private List<ReviewDTO> reviews;
 
+    private RejectDTO latestRejectReason;
     /**
      * 리워드 제공 시기를 반환
      *
