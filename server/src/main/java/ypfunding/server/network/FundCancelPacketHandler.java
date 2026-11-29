@@ -7,6 +7,9 @@ public class FundCancelPacketHandler implements RequestHandler<RequestFundCancel
 
     @Override
     public void handle(RequestEvent event, RequestFundCancelPacket packet) {
-        // TODO
+        event.getServer().getAppContext().getFundService()
+                .cancelFund(event.getLoginUser(), packet.getFundId(), packet.getContent());
+        event.success();
+        // 실패: 서비스가 BusinessException을 던지면 RESULT FAILED(사유) 자동 전송
     }
 }

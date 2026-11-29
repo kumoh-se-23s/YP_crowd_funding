@@ -109,6 +109,20 @@ public class FundService extends Service{
         });
     }
 
+    //리워드별 남은 수량 조회 (후원 신청 화면·동시성 시연에서 표시용)
+    //프로젝트 접근 권한은 RewardService.getRewardsByProject로 먼저 확인한 리워드 목록을 받는다.
+    //잠금 없이 읽는 표시용 값이며, 실제 품절 판단은 applyFund가 잠금 후 다시 한다.
+    public List<RewardStatusDTO> getRewardStatuses(List<RewardDTO> rewards) {
+        return transactionManager.execute(conn -> {
+            List<RewardStatusDTO> result = new ArrayList<>();
+            for (RewardDTO reward : rewards) {
+                long applied = fundsDAO.sumQuantityByReward(conn, reward.getRewardId());
+                result.add(toRewardStatus(reward, applied));
+            }
+            return result;
+        });
+    }
+
     // ----- 트랜잭션 밖 검사 -----
 
     private static void requireSupporter(LoginUser user, String message) {
@@ -183,6 +197,21 @@ public class FundService extends Service{
         fund.setQuantity((long) quantity);
         fund.setDate(now);
         return fund;
+    }
+
+    // stock = 제공 수량(고정), 0 = 무제한. 무제한이면 남은 수량은 null
+    private static RewardStatusDTO toRewardStatus(RewardDTO reward, long applied) {
+        long stock = reward.getStock() == null ? DomainRules.UNLIMITED_STOCK : reward.getStock();
+        boolean unlimited = stock == DomainRules.UNLIMITED_STOCK;
+        RewardStatusDTO status = new RewardStatusDTO();
+        status.setRewardId(reward.getRewardId());
+        status.setName(reward.getName());
+        status.setPrice(reward.getPrice());
+        status.setStock(stock);
+        status.setAppliedQuantity(applied);
+        status.setUnlimited(unlimited);
+        status.setRemainingQuantity(unlimited ? null : Math.max(0L, stock - applied));
+        return status;
     }
 
     private static CanceledFundDTO newCanceledFund(FundDTO fund, String content, LocalDateTime now) {

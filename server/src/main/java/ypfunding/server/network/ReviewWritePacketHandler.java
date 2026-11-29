@@ -7,6 +7,8 @@ public class ReviewWritePacketHandler implements RequestHandler<RequestReviewWri
 
     @Override
     public void handle(RequestEvent event, RequestReviewWritePacket packet) {
-        // TODO
+        event.getServer().getAppContext().getReviewService()
+                .writeReview(event.getLoginUser(), packet.getFundId(), packet.getStar(), packet.getContent());
+        event.success();
     }
 }
