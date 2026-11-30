@@ -36,6 +36,7 @@ public class TLSConnection implements AutoCloseable {
 
     private final Queue<Packet> sendPacketQueue = new ConcurrentLinkedQueue<>();
     private final Queue<RawPacketTemp> receivedPacketQueue = new ConcurrentLinkedQueue<>();
+    private final PacketDemuxer demuxer = new PacketDemuxer();
 
     private final AtomicBoolean taskRunning = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
@@ -326,7 +327,7 @@ public class TLSConnection implements AutoCloseable {
         appIn.flip();
         try {
             RawPacketTemp t;
-            while ((t = PacketManager.demux(appIn)) != null) {
+            while ((t = PacketManager.demux(demuxer, appIn)) != null) {
                 receivedPacketQueue.offer(t);
                 any = true;
             }

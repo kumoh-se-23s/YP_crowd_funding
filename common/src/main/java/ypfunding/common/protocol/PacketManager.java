@@ -6,23 +6,29 @@ import ypfunding.common.protocol.packets.*;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.BufferOverflowException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
 public class PacketManager {
 
+    private static final int HEADER_SIZE = 7; // type(1) + subType(1) + length(2) + seq(2) + hasMore(1)
+    private static final int MAX_PAYLOAD_SIZE = NetworkConstants.MAX_BUFFER_SIZE - HEADER_SIZE;
+    private static final int MAX_TOTAL_PACKET_SIZE = 1024 * 1024 * 4; // 분할 전송 허용 최대 크기 (필요에 맞게 조정)
 
-    private static final PacketType[] ALL_PACKET_TYPES = PacketType.values();
-    private static final RequestPackets[] ALL_REQUEST_PACKETS = RequestPackets.values();
-    private static final ResponsePackets[] ALL_RESPONSE_PACKETS = ResponsePackets.values();
-    private static final ResultPackets[] ALL_RESULT_PACKETS = ResultPackets.values();
-    private static final Map<Class<? extends Packet>, Constructor<? extends Packet>> PKT_CONSTRUCTORS = new HashMap<>();
-    private static final Map<Class<? extends Packet>, Function<Constructor<? extends Packet>, Packet>> PKT_GENERATORS = new HashMap<>();
-    private static final Map<Class<? extends Packet>, RequestPackets> PKT_TO_REQUESTS_MAP = new HashMap<>();
-    private static final Map<Class<? extends Packet>, ResponsePackets> PKT_TO_RESPONSE_MAP = new HashMap<>();
-    private static final Map<Class<? extends Packet>, ResultPackets> PKT_TO_RESULT_MAP = new HashMap<>();
+    public static final PacketType[] ALL_PACKET_TYPES = PacketType.values();
+    public static final RequestPackets[] ALL_REQUEST_PACKETS = RequestPackets.values();
+    public static final ResponsePackets[] ALL_RESPONSE_PACKETS = ResponsePackets.values();
+    public static final ResultPackets[] ALL_RESULT_PACKETS = ResultPackets.values();
+    public static final Map<Class<? extends Packet>, Constructor<? extends Packet>> PKT_CONSTRUCTORS = new HashMap<>();
+    public static final Map<Class<? extends Packet>, Function<Constructor<? extends Packet>, Packet>> PKT_GENERATORS = new HashMap<>();
+    public static final Map<Class<? extends Packet>, RequestPackets> PKT_TO_REQUESTS_MAP = new HashMap<>();
+    public static final Map<Class<? extends Packet>, ResponsePackets> PKT_TO_RESPONSE_MAP = new HashMap<>();
+    public static final Map<Class<? extends Packet>, ResultPackets> PKT_TO_RESULT_MAP = new HashMap<>();
 
     static {
         try {
@@ -50,35 +56,90 @@ public class PacketManager {
 
     }
 
-    public static ByteBuffer mux(Packet packet) throws IOException {
-        ByteBuffer out = ByteBuffer.allocate(NetworkConstants.MAX_BUFFER_SIZE);
-        out.put((byte) packet.getType().ordinal()); //request type
+    private static void fillHeader(ByteBuffer out, Packet packet, int payloadLength, int sequenceNumber, int maxSequenceNumber) {
+        out.put((byte) packet.getType().ordinal()); // request type
 
         switch (packet) {
-            case RequestPacket _ ->
-                    out.put((byte) PKT_TO_REQUESTS_MAP.get(packet.getClass()).ordinal());
-            case ResponsePacket _ ->
-                    out.put((byte) PKT_TO_RESPONSE_MAP.get(packet.getClass()).ordinal());
-            case ResultPacket _ ->
-                    out.put((byte) PKT_TO_RESULT_MAP.get(packet.getClass()).ordinal());
+            case RequestPacket _ -> out.put((byte) PKT_TO_REQUESTS_MAP.get(packet.getClass()).ordinal());
+            case ResponsePacket _ -> out.put((byte) PKT_TO_RESPONSE_MAP.get(packet.getClass()).ordinal());
+            case ResultPacket _ -> out.put((byte) PKT_TO_RESULT_MAP.get(packet.getClass()).ordinal());
             default -> throw new IllegalStateException("Invalid packet type: " + packet.getClass());
         }
 
-        out.putShort((short) 0); //length of packet
-        int size0 = out.position();
-        packet.encode(out);
-        int size1 = out.position();
+        out.putShort((short) payloadLength); // 이번 청크의 페이로드 길이
+        out.putShort((short) sequenceNumber); // 정렬용 sequence number (0부터 시작)
+        out.put((byte) (sequenceNumber == maxSequenceNumber ? 0 : 1)); // 1: 다음 패킷 있음, 0: 마지막 패킷
+    }
 
-        if (size1 > Short.MAX_VALUE) {
-            throw new IOException("Packet too large: " + size1);
+    /**
+     * 전체 페이로드를 인코딩 (버퍼가 부족하면 2배씩 확장)
+     */
+    private static ByteBuffer encodePayload(Packet packet) throws IOException {
+        int capacity = MAX_PAYLOAD_SIZE;
+        while (true) {
+            ByteBuffer payload = ByteBuffer.allocate(capacity);
+            try {
+                packet.encode(payload);
+                payload.flip();
+                return payload;
+            } catch (BufferOverflowException e) {
+                if (capacity >= MAX_TOTAL_PACKET_SIZE) {
+                    throw new IOException("Packet exceeds max allowed size: " + MAX_TOTAL_PACKET_SIZE, e);
+                }
+                capacity = Math.min(capacity * 2, MAX_TOTAL_PACKET_SIZE);
+            }
+        }
+    }
+
+    public static List<ByteBuffer> muxParted(Packet packet) throws IOException {
+        ByteBuffer payload = encodePayload(packet);
+        int totalLength = payload.remaining();
+
+        // 페이로드가 0바이트여도 헤더만 담긴 패킷 1개는 생성
+        int totalChunks = Math.max(1, (totalLength + MAX_PAYLOAD_SIZE - 1) / MAX_PAYLOAD_SIZE);
+        int maxSequenceNumber = totalChunks - 1;
+
+        if (maxSequenceNumber > Short.MAX_VALUE) {
+            throw new IOException("Too many chunks: " + totalChunks);
         }
 
-        out.putShort(2, (short) (size1 - size0));
+        List<ByteBuffer> list = new ArrayList<>(totalChunks);
+
+        for (int seq = 0; seq < totalChunks; seq++) {
+            int offset = seq * MAX_PAYLOAD_SIZE;
+            int chunkSize = Math.min(MAX_PAYLOAD_SIZE, totalLength - offset);
+
+            ByteBuffer chunk = ByteBuffer.allocate(HEADER_SIZE + chunkSize);
+            fillHeader(chunk, packet, chunkSize, seq, maxSequenceNumber);
+
+            if (chunkSize > 0) {
+                chunk.put(payload.slice(offset, chunkSize));
+            }
+
+            chunk.flip();
+            PacketLogger.logSend(packet, chunk);
+            list.add(chunk);
+        }
+
+        return list;
+    }
+
+    public static ByteBuffer mux(Packet packet) throws IOException {
+        ByteBuffer out = ByteBuffer.allocate(NetworkConstants.MAX_BUFFER_SIZE);
+        fillHeader(out, packet, 0, 0, 0);
+        int payloadStart = out.position();
+
+        try {
+            packet.encode(out);
+        } catch (BufferOverflowException e) {
+            throw new IOException("Packet too large", e);
+        }
+
+        int payloadLength = out.position() - payloadStart;
+        out.putShort(2, (short) payloadLength);
         out.flip();
 
-        //로깅
         PacketLogger.logSend(packet, out);
-
         return out;
     }
 
@@ -115,37 +176,18 @@ public class PacketManager {
 
     }
 
-    public static RawPacketTemp demux(ByteBuffer buffer) {
-        int headerSize = NetworkConstants.PACKET_LEN_HEADER_SIZE + NetworkConstants.MESSAGE_TYPE_HEADER_SIZE;
+    public static RawPacketTemp demux(PacketDemuxer demuxer, ByteBuffer buffer) {
+        return demuxer.demux(buffer);
+    }
 
-        if (buffer.remaining() < headerSize) {
-            return null;
+    public static List<RawPacketTemp> demuxAll(PacketDemuxer demuxer, ByteBuffer buffer) {
+        List<RawPacketTemp> result = new ArrayList<>();
+        RawPacketTemp raw;
+        while ((raw = demuxer.demux(buffer)) != null) {
+            result.add(raw);
         }
-        int position = buffer.position();
-
-        int packetTypeNum = Byte.toUnsignedInt(buffer.get());
-        if (packetTypeNum >= ALL_PACKET_TYPES.length) {
-            throw new IllegalStateException("Invalid packet type: " + packetTypeNum);
-        }
-
-        int packetCode = Byte.toUnsignedInt(buffer.get());
-        int payloadLen = Short.toUnsignedInt(buffer.getShort());
-
-        if (buffer.remaining() < payloadLen) {
-            buffer.position(position);
-            return null;
-        }
-
-        PacketType packetType = ALL_PACKET_TYPES[packetTypeNum];
-        RawPacketTemp raw = switch (packetType) {
-            case REQUEST -> demuxRequestPacket(packetCode, payloadLen, buffer);
-            case RESPONSE -> demuxResponsePacket(packetCode, payloadLen, buffer);
-            case RESULT -> demuxResultPacket(packetCode, payloadLen, buffer);
-        };
-
-        //로깅
-        PacketLogger.logReceive(raw);
-        return raw;
+        buffer.compact(); // 모든 파싱이 끝난 뒤 쓰기 모드로 전환
+        return result;
     }
 
     @SuppressWarnings("unchecked")
