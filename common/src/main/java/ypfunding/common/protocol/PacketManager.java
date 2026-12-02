@@ -17,7 +17,7 @@ import java.util.function.Function;
 public class PacketManager {
 
     private static final int HEADER_SIZE = 7; // type(1) + subType(1) + length(2) + seq(2) + hasMore(1)
-    private static final int MAX_PAYLOAD_SIZE = NetworkConstants.MAX_BUFFER_SIZE - HEADER_SIZE;
+    public static final int MAX_PAYLOAD_SIZE = NetworkConstants.MAX_BUFFER_SIZE - HEADER_SIZE;
     private static final int MAX_TOTAL_PACKET_SIZE = 1024 * 1024 * 4; // 분할 전송 허용 최대 크기 (필요에 맞게 조정)
 
     public static final PacketType[] ALL_PACKET_TYPES = PacketType.values();
