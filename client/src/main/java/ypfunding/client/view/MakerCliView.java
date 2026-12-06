@@ -270,9 +270,9 @@ public class MakerCliView {
             System.out.println();
             System.out.printf("---------------- [프로젝트 #%d (%s) 관리 메뉴] ----------------%n",
                     projectId, selectedProject.getTitle());
-            System.out.println(" 1. 프로젝트 상세 보기 및 리뷰(최신순)/이미지 다운로드 [평가표 5, 14]");
-            System.out.println(" 2. 프로젝트별 펀딩 현황 (총금액, 리워드 신청/남은 수량, 서포터·배송지) [평가표 4]");
-            System.out.println(" 3. 반려(REJECTED) 프로젝트 사유 확인 및 수정·재신청 [평가표 3]");
+            System.out.println(" 1. 프로젝트 상세 보기 및 리뷰(최신순)/이미지 다운로드");
+            System.out.println(" 2. 프로젝트별 펀딩 현황 (총금액, 리워드 신청/남은 수량, 서포터·배송지)");
+            System.out.println(" 3. 반려(REJECTED) 프로젝트 사유 확인 및 수정·재신청");
             System.out.println(" 0. 내 프로젝트 목록으로 돌아가기");
             ConsoleIO.printSingleLine();
 

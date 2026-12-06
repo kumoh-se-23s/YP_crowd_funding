@@ -41,7 +41,7 @@ public class AuthCliView {
         ConsoleIO.printDoubleLine();
         System.out.println(" 1. 로그인");
         System.out.println(" 2. 회원가입 (서포터 전용)");
-        System.out.println(" 3. [시연용] 제공 수량 동시성 제어 테스트 (평가표 19)");
+//        System.out.println(" 3. 리워드 동시 신청 (제공 수량 동시성 제어)"); //TODO: 필요 따라 주석해제
         System.out.println(" 0. 프로그램 종료");
         ConsoleIO.printSingleLine();
 
@@ -120,11 +120,11 @@ public class AuthCliView {
         String address = ConsoleIO.readNonBlankString("• 주소(배송지) : ");
 
         RequestSignupPacket request = new RequestSignupPacket();
-         request.setLoginId(loginId);
-         request.setPassword(password);
-         request.setName(name);
-         request.setAddress(address);
-         sendSimpleResultRequest(request, "회원가입이 완료되었습니다!");
+        request.setLoginId(loginId);
+        request.setPassword(password);
+        request.setName(name);
+        request.setAddress(address);
+        sendSimpleResultRequest(request, "회원가입이 완료되었습니다!");
     }
 
     /**
@@ -177,12 +177,12 @@ public class AuthCliView {
 
         if (sendSimpleResultRequest(request, "개인정보가 수정되었습니다.")) {
             UserDTO current = ClientSession.getUserDto();
-                if (current != null) {
-                    current.setName(newName);
-                    current.setAddress(newAddress);
-                    ClientSession.updateUserDto(current);
-                }
+            if (current != null) {
+                current.setName(newName);
+                current.setAddress(newAddress);
+                ClientSession.updateUserDto(current);
             }
+        }
     }
 
     /**

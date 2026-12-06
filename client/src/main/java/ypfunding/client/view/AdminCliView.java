@@ -61,8 +61,8 @@ public class AdminCliView {
                     ClientSession.getUserDto().getName(),
                     ClientSession.getUserType().name());
             ConsoleIO.printDoubleLine();
-            System.out.println(" 1. 신청 대기(PENDING) 프로젝트 심사 (승인 / 거절 및 사유 작성) [평가표 6, 7]");
-            System.out.println(" 2. 승인된 프로젝트 전체 펀딩 현황 조회 및 정렬 [평가표 8, 9]");
+            System.out.println(" 1. 신청 대기(PENDING) 프로젝트 심사 (승인 / 거절 및 사유 작성)");
+            System.out.println(" 2. 승인된 프로젝트 전체 펀딩 현황 조회 및 정렬");
             System.out.println(" 0. 로그아웃");
             ConsoleIO.printSingleLine();
 
@@ -230,7 +230,7 @@ public class AdminCliView {
             }
             System.out.println("===========================================================================================");
             System.out.println(" [하위 메뉴]");
-            System.out.println(" 1. 정렬 기준 변경 (총 펀딩 금액순 / 달성률순 / 서포터 수순 / 최신순 — 오름·내림차순) [평가표 9]");
+            System.out.println(" 1. 정렬 기준 변경 (총 펀딩 금액순 / 달성률순 / 서포터 수순 / 최신순 — 오름·내림차순)");
             System.out.println(" 2. 특정 프로젝트의 개설자 및 후원자 상세 정보 조회");
             System.out.println(" 0. 뒤로가기");
 

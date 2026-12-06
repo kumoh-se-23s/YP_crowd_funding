@@ -40,6 +40,9 @@ public class ProjectDetailCliView {
      */
     private static Path lastUploadedSourceDir;
 
+    // 다운로드 저장 폴더: 클라이언트 실행 위치 아래 images 고정 (원본 이미지 위치와 분리)
+    private static final Path DOWNLOAD_DIR = Path.of("images").toAbsolutePath().normalize();
+
     private final ClientNetworkConnector connector;
     private final SupporterActionView supporterActionView;
 
@@ -193,35 +196,19 @@ public class ProjectDetailCliView {
             return;
         }
 
-        Path sourceDir = ConsoleIO.readPath("• 원본 이미지 디렉토리 경로 확인 (비교용, 모르면 엔터) : ", true);
-        if (sourceDir == null) {
-            sourceDir = (lastUploadedSourceDir != null)
-                    ? lastUploadedSourceDir
-                    : Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        }
-
-        Path targetDir = ConsoleIO.readPath("• 다운로드 저장할 로컬 디렉토리 경로 입력 (원본과 다른 디렉토리) : ", false);
-
-        if (Files.exists(targetDir) && !Files.isDirectory(targetDir)) {
-            ConsoleIO.printlnError("파일 경로가 아니라 저장할 디렉토리(폴더) 경로를 입력해 주세요.");
-            return;
-        }
-
-        if (!FileUtil.isDifferentDirectory(sourceDir, targetDir)) {
-            ConsoleIO.printlnError("원본 이미지와 다른 로컬 디렉토리 경로를 입력해 주세요.");
-            return;
-        }
-
         ImageDTO downloaded = fetchRewardImage(rewardId);
         if (downloaded == null) {
             return;
         }
 
+        //파일명 앞에 리워드 번호 붙여서 이름 안 겹치게
+        downloaded.setName("reward" + rewardId + "_" + FileUtil.extractFileName(downloaded.getName()));
+
         try {
-            Path savedPath = FileUtil.saveImageToDirectory(downloaded, targetDir);
+            Path savedPath = FileUtil.saveImageToDirectory(downloaded, DOWNLOAD_DIR);
             long fileSize = Files.size(savedPath);
 
-            System.out.println("=> [다운로드 완료] 원본과 다른 로컬 디렉토리에 이미지가 저장되었습니다!");
+            System.out.println("=> [다운로드 완료] 이미지가 저장되었습니다!");
             System.out.println("   - 저장된 파일 절대 경로 : " + savedPath.toAbsolutePath().normalize());
             System.out.printf("   - 파일 크기             : %,d bytes%n", fileSize);
         } catch (Exception e) {
@@ -251,7 +238,7 @@ public class ProjectDetailCliView {
         return null;
     }
 
-    // 리워드 이미지 다운로드: 요청 1번 → 조각 응답 여러 개 (실패면 RESULT FAILED 하나)
+    //리워드 이미지 다운로드: 요청 1번 → 조각 응답 여러 개 (실패면 RESULT FAILED 하나)
     private ImageDTO fetchRewardImage(long rewardId) {
         RequestRewardImagePacket request = new RequestRewardImagePacket();
         request.setRewardId(rewardId);

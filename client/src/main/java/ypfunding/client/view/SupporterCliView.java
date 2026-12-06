@@ -66,11 +66,11 @@ public class SupporterCliView {
                     ClientSession.getUserDto().getName(),
                     ClientSession.getUserType().name());
             ConsoleIO.printDoubleLine();
-            System.out.println(" 1. 전체 프로젝트 보기 (기본 목록)                         [평가표 11]");
-            System.out.println(" 2. 프로젝트 검색·필터 및 정렬 (키워드/카테고리/진행·마감) [평가표 12, 13]");
-            System.out.println(" 3. 마이페이지 - 내 후원 내역 조회 및 후원 취소             [평가표 15, 17]");
-            System.out.println(" 4. 마이페이지 - 마감 성공 프로젝트 리뷰 및 별점 등록       [평가표 18]");
-            System.out.println(" 5. 마이페이지 - 개인정보 및 비밀번호 수정                  [평가표 10]");
+            System.out.println(" 1. 전체 프로젝트 보기 (기본 목록)");
+            System.out.println(" 2. 프로젝트 검색·필터 및 정렬 (키워드/카테고리/진행·마감)");
+            System.out.println(" 3. 마이페이지 - 내 후원 내역 조회 및 후원 취소");
+            System.out.println(" 4. 마이페이지 - 마감 성공 프로젝트 리뷰 및 별점 등록");
+            System.out.println(" 5. 마이페이지 - 개인정보 및 비밀번호 수정");
             System.out.println(" 0. 로그아웃");
             ConsoleIO.printSingleLine();
 
@@ -117,8 +117,8 @@ public class SupporterCliView {
     private void searchProjects() {
         System.out.println();
         System.out.println("---------------- [프로젝트 검색·필터] ----------------");
-        System.out.println(" 1. 프로젝트명으로 검색 (진행 중인 프로젝트)              [평가표 12]");
-        System.out.println(" 2. 카테고리·진행 상태로 보기                             [평가표 13]");
+        System.out.println(" 1. 프로젝트명으로 검색 (진행 중인 프로젝트)");
+        System.out.println(" 2. 카테고리·진행 상태로 보기");
         System.out.println(" 0. 뒤로가기");
         int choice = ConsoleIO.readIntInRange("선택 > ", 0, 2);
         switch (choice) {
@@ -271,7 +271,7 @@ public class SupporterCliView {
                     ConsoleIO.formatWon(p.getSoldPrice()),
                     progressPercent(p.getFundProgress()),
                     deadlineText(p.getProjectFundingStatus(), p.getEndDate(), now));
-        // 좋아요 수는 프로젝트 조회 결과(ProjectQueryDTO)에 아직 없어 표시하지 않는다
+            // 좋아요 수는 프로젝트 조회 결과(ProjectQueryDTO)에 아직 없어 표시하지 않는다
         }
         ConsoleIO.printDoubleLine();
     }
@@ -334,7 +334,7 @@ public class SupporterCliView {
                 return;
             }
 
-            System.out.println(" 1. 진행 중인 후원 취소하기   [평가표 15]");
+            System.out.println(" 1. 진행 중인 후원 취소하기");
             System.out.println(" 0. 뒤로가기");
             int choice = ConsoleIO.readIntInRange("선택 > ", 0, 1);
             if (choice == 0) {

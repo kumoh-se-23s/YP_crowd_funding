@@ -28,7 +28,7 @@ import java.util.concurrent.TimeoutException;
  * 여러 서포터가 같은 리워드에 동시에 신청했을 때, 남은 수량만큼만 성공하고 나머지는 품절 처리되는 것을 보여준다.
  *
  * 시연 전제
- * - 한 사람은 한 프로젝트에 한 번만 후원할 수 있으므로, 인원 수만큼 시연 계정(demo01 ~ demoNN)이 사전 데이터에 있어야 한다.
+ * - 한 사람은 한 프로젝트에 한 번만 후원할 수 있으므로, 인원 수만큼 동시 신청 계정(user01 ~ userNN)이 사전 데이터에 있어야 한다.
  * - 시연 계정들은 대상 프로젝트에 후원 기록이 없어야 한다.
  * - 서버가 연결 하나에 로그인 한 명을 묶으므로, 계정마다 따로 접속해 각자 로그인한 뒤 동시에 신청한다.
  * - 한 번 실행하면 남은 수량이 줄어들므로, 다시 시연하려면 사전 데이터를 다시 넣는다.
@@ -36,8 +36,8 @@ import java.util.concurrent.TimeoutException;
 public class ConcurrencyCliRunner {
 
     // TODO: 사전 데이터(seed)에 넣은 시연 계정 규칙과 비밀번호로 맞추기
-    private static final String DEMO_LOGIN_ID_PREFIX = "demo";
-    private static final String DEMO_PASSWORD = "demopw";
+    private static final String DEMO_LOGIN_ID_PREFIX = "user";
+    private static final String DEMO_PASSWORD = "userpw";
 
     private static final int MIN_SUPPORTERS = 2;
     private static final int MAX_SUPPORTERS = 20;
@@ -55,20 +55,20 @@ public class ConcurrencyCliRunner {
      */
     public void run() {
         System.out.println();
-        System.out.println("============ [제공 수량 동시성 제어 시연] (평가표 19) ============");
+        System.out.println("============ [리워드 동시 신청 (제공 수량 동시성 제어)] ============");
 
         try (ClientNetworkConnector probe = new ClientTCPConnector()) {
             probe.start();
             String loginError = login(probe, demoLoginId(1));
             if (loginError != null) {
-                ConsoleIO.printlnError("시연 계정(" + demoLoginId(1) + ") 로그인 실패: " + loginError);
+                ConsoleIO.printlnError("동시 신청 계정(" + demoLoginId(1) + ") 로그인 실패: " + loginError);
                 return;
             }
 
             // 1. 대상 프로젝트 → 리워드 고르기 + 시연 전 남은 수량
             ProjectQueryDTO project = selectProject(probe);
             if (project == null) {
-                System.out.println("=> [취소] 시연을 취소했습니다.");
+                System.out.println("=> [취소] 동시 신청을 취소했습니다.");
                 return;
             }
             long projectId = project.getProjectId();
@@ -78,7 +78,7 @@ public class ConcurrencyCliRunner {
             }
             RewardStatusDTO target = selectReward(rewards);
             if (target == null) {
-                System.out.println("=> [취소] 시연을 취소했습니다.");
+                System.out.println("=> [취소] 동시 신청을 취소했습니다.");
                 return;
             }
             System.out.printf("  -> [선택한 리워드] %s | 제공 수량: %s | 남은 수량: %s%n",
@@ -87,7 +87,7 @@ public class ConcurrencyCliRunner {
                     remainingText(target));
 
             if (!confirmTarget(target)) {
-                System.out.println("=> [취소] 시연을 취소했습니다.");
+                System.out.println("=> [취소] 동시 신청을 취소했습니다.");
                 return;
             }
 
@@ -96,8 +96,8 @@ public class ConcurrencyCliRunner {
                     String.format("• 동시에 신청할 서포터 수 (%d ~ %d) : ", MIN_SUPPORTERS, MAX_SUPPORTERS),
                     MIN_SUPPORTERS, MAX_SUPPORTERS);
             System.out.println("• 신청 수량 : " + DEMO_QUANTITY + "개 (고정)");
-            if (!ConsoleIO.readYesNo("• 시연을 시작하시겠습니까? (y/n) : ")) {
-                System.out.println("=> [취소] 시연을 취소했습니다.");
+            if (!ConsoleIO.readYesNo("• 동시 신청을 시작하시겠습니까? (y/n) : ")) {
+                System.out.println("=> [취소] 동시 신청을 취소했습니다.");
                 return;
             }
 
@@ -113,7 +113,7 @@ public class ConcurrencyCliRunner {
         } catch (TimeoutException e) {
             ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
         } catch (Exception e) {
-            ConsoleIO.printlnError("시연 중 통신 오류가 발생했습니다: " + e.getMessage());
+            ConsoleIO.printlnError("동시 신청 중 통신 오류가 발생했습니다: " + e.getMessage());
         }
 
         ConsoleIO.readLine("엔터를 누르면 시작 화면으로 돌아갑니다.");
@@ -150,7 +150,7 @@ public class ConcurrencyCliRunner {
         }
         List<ProjectQueryDTO> projects = response.getProjects();
         if (projects == null || projects.isEmpty()) {
-            ConsoleIO.printlnError("시연할 프로젝트가 없습니다.");
+            ConsoleIO.printlnError("동시 신청할 프로젝트가 없습니다.");
             return null;
         }
         System.out.println(" [프로젝트 목록]");
@@ -189,7 +189,7 @@ public class ConcurrencyCliRunner {
     }
 
     // =========================================================================
-    // 동시 신청
+    // 동시 신청 (시연용)
     // =========================================================================
 
     // 시연 계정들을 접속·로그인시킨 뒤 동시에 신청한다. 처리된 순서대로 결과가 쌓인다
@@ -209,14 +209,14 @@ public class ConcurrencyCliRunner {
 
         try {
             ready.await();
-            System.out.printf(" [준비] 시연 계정 %d명 로그인 완료 (%s ~ %s)%n", count, demoLoginId(1), demoLoginId(count));
+            System.out.printf(" [준비] 동시 신청 계정 %d명 로그인 완료 (%s ~ %s)%n", count, demoLoginId(1), demoLoginId(count));
             System.out.printf(" [시작] %d명이 동시에 신청합니다...%n", count);
             ConsoleIO.printSingleLine();
             go.countDown();
             done.await();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            ConsoleIO.printlnError("시연이 중단되었습니다.");
+            ConsoleIO.printlnError("동시 신청이 중단되었습니다.");
             return null;
         }
         return outcomes;
@@ -302,7 +302,7 @@ public class ConcurrencyCliRunner {
             long afterRemaining = after.getRemainingQuantity() != null ? after.getRemainingQuantity() : 0L;
             boolean noOversell = success <= beforeRemaining && afterRemaining == beforeRemaining - success;
             System.out.printf("   [%s] 남은 수량: %d개 %s%n", after.getName(), afterRemaining,
-                    noOversell ? "(초과 판매 없음)" : "(확인 필요: 시연 전 " + beforeRemaining + "개, 성공 " + success + "건)");
+                    noOversell ? "(초과 판매 없음)" : "(확인 필요: 신청 전 " + beforeRemaining + "개, 성공 " + success + "건)");
             return;
         }
     }
