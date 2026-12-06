@@ -295,8 +295,8 @@ public class SupporterCliView {
     }
 
     // fundProgress는 서버에서 비율(모금액 / 목표금액)로 온다 → 화면에는 %로 표시
-    private static double progressPercent(Double ratio) {
-        return ratio == null ? 0.0 : ratio * 100;
+    private static double progressPercent(Double percent) {
+        return percent == null ? 0.0 : percent;
     }
 
     private static String statusText(ProjectFundingStatus status) {

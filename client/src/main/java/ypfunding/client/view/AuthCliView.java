@@ -131,8 +131,7 @@ public class AuthCliView {
      * 동시성 시연 메뉴 진입 (D 담당 ConcurrencyCliRunner 연결용)
      */
     private void handleConcurrencyDemo() {
-        // TODO [D 연동]: ConcurrencyCliRunner.run();
-        ConsoleIO.printlnError("동시성 제어 시연 처리.");
+        new ConcurrencyCliRunner().run();
     }
 
     /**

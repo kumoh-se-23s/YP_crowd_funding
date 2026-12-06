@@ -8,6 +8,7 @@ import ypfunding.client.view.AdminCliView;
 import ypfunding.client.view.AuthCliView;
 import ypfunding.client.view.MakerCliView;
 import ypfunding.client.view.ProjectDetailCliView;
+import ypfunding.client.view.SupporterCliView;
 import ypfunding.common.type.UserType;
 
 /**
@@ -25,8 +26,7 @@ public class ClientMain {
             ProjectDetailCliView detailView = new ProjectDetailCliView(connector);
             MakerCliView makerView = new MakerCliView(connector, authView, detailView);
             AdminCliView adminView = new AdminCliView(connector, authView, detailView);
-            // TODO [D]
-            // SupporterCliView supporterView = new SupporterCliView(connector, authView, detailView);
+            SupporterCliView supporterView = new SupporterCliView(connector, authView, detailView);
 
             boolean running = true;
             while (running) {
@@ -39,10 +39,7 @@ public class ClientMain {
                     } else if (role == UserType.ADMIN) {
                         adminView.showMainMenu();
                     } else if (role == UserType.SUPPORTER) {
-                        // TODO [D]
-                        // supporterView.showMainMenu();
-                        ConsoleIO.printlnError("서포터 완료되면 이거랑 아래 로그아웃 지우고 위 주석 푸시면 됩니다");
-                        authView.logout();
+                        supporterView.showMainMenu();
                     }
                 }
             }

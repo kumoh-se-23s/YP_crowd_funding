@@ -41,10 +41,11 @@ public class ProjectDetailCliView {
     private static Path lastUploadedSourceDir;
 
     private final ClientNetworkConnector connector;
-    // TODO [D]: private final SupporterActionView supporterActionView;
+    private final SupporterActionView supporterActionView;
 
     public ProjectDetailCliView(ClientNetworkConnector connector) {
         this.connector = connector;
+        this.supporterActionView = new SupporterActionView(connector);
     }
 
     /**
@@ -92,20 +93,9 @@ public class ProjectDetailCliView {
             int choice = ConsoleIO.readIntInRange("선택 > ", 0, maxChoice);
             switch (choice) {
                 case 1 -> handleDownloadRewardImage(detail);
-                case 2 -> {
-                    // TODO [D ]: 후원 신청 성공 시 프로젝트 목록으로 돌아감
-                    // if (supporterActionView.applyFund(detail)) {
-                    //     return;
-                    // }
-                    ConsoleIO.printlnError("리워드 후원 신청(D 담당 SupporterActionView) 연동 대기 중입니다.");
-                }
-                case 3 -> {
-                    // TODO [D]: supporterActionView.toggleLike(projectId);
-                    ConsoleIO.printlnError("좋아요 토글(D 담당 SupporterActionView) 연동 대기 중입니다.");
-                }
-                case 0 -> {
-                    return;
-                }
+                case 2 -> { if (supporterActionView.applyFund(detail)) return; }
+                case 3 -> supporterActionView.toggleLike(projectId);
+                case 0 -> { return; }
             }
         }
     }
