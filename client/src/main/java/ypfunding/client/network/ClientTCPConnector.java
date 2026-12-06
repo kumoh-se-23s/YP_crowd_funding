@@ -121,10 +121,24 @@ public class ClientTCPConnector implements ClientNetworkConnector {
 
     @Override
     public Packet request(Packet packetToSend) throws TimeoutException {
+        return request(packetToSend, NetworkConstants.TIMEOUT_MS);
+    }
+
+    @Override
+    public Packet request(Packet packetToSend, long timeoutMs) throws TimeoutException {
         sendPacket(packetToSend);
+        return receive(timeoutMs);
+    }
+
+    @Override
+    public Packet receive() throws TimeoutException {
+        return receive(NetworkConstants.TIMEOUT_MS);
+    }
+
+    private Packet receive(long timeoutMs) throws TimeoutException {
         RawPacketTemp raw;
         try {
-            raw = connection.awaitPacket(NetworkConstants.TIMEOUT_MS);   // 클래스와 상관없이 다음 패킷 하나
+            raw = connection.awaitPacket(timeoutMs);   // 클래스와 상관없이 다음 패킷 하나
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for reply", e);

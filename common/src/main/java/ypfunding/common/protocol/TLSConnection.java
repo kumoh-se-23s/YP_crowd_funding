@@ -3,8 +3,6 @@ package ypfunding.common.protocol;
 import ypfunding.common.constant.NetworkConstants;
 import ypfunding.common.parallel.ThreadPool;
 import ypfunding.common.protocol.packets.Packet;
-import ypfunding.common.protocol.packets.SequentialPacket;
-import ypfunding.common.protocol.packets.SequentialPacketResolver;
 import ypfunding.common.util.LogUtil;
 
 import java.nio.channels.CancelledKeyException;
@@ -36,7 +34,6 @@ public class TLSConnection implements AutoCloseable {
 
     private final Queue<Packet> sendPacketQueue = new ConcurrentLinkedQueue<>();
     private final Queue<RawPacketTemp> receivedPacketQueue = new ConcurrentLinkedQueue<>();
-    private final Map<Integer, SequentialPacketResolver> packetIdToResolverMap = new HashMap<>();
 
     private final AtomicBoolean taskRunning = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
@@ -101,30 +98,7 @@ public class TLSConnection implements AutoCloseable {
                 }
             }
 
-            if (temp.packetClass() != SequentialPacket.class) {
-                return null;                                    // 다른 종류: 큐는 건드리지 않음 (clear 금지)
-            }
-
-            receivedPacketQueue.poll();                         // 먼저 제거: 실패해도 같은 조각을 다시 만나지 않음
-            int id = -1;
-            try {
-                SequentialPacket frag = new SequentialPacket();
-                frag.decode(temp.payload());
-                id = frag.getId();
-                SequentialPacketResolver r =
-                        packetIdToResolverMap.computeIfAbsent(id, k -> new SequentialPacketResolver());
-                r.receive(frag);
-                if (!r.isFullyReceived()) continue;             // 큐의 다음 조각으로
-
-                packetIdToResolverMap.remove(id);               // decode 전에 제거
-                P packet = PacketManager.createPacket(packetClass);
-                packet.decode(r.merge());
-                return packet;
-            } catch (IOException | RuntimeException e) {
-                LogUtil.logError("Error decoding fragment: " + e.getMessage());
-                if (id != -1) packetIdToResolverMap.remove(id); // 위반한 전송은 통째로 폐기
-                // 루프가 다음 항목을 이어서 처리
-            }
+            return null;                                        // 다른 종류: 큐는 건드리지 않음 (clear 금지)
         }
         return null;
     }

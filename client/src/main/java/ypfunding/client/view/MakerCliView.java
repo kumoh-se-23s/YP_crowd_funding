@@ -4,9 +4,12 @@ import ypfunding.client.network.ClientNetworkConnector;
 import ypfunding.client.session.ClientSession;
 import ypfunding.client.util.ConsoleIO;
 import ypfunding.common.constant.DomainRules;
+import ypfunding.common.constant.NetworkConstants;
 import ypfunding.common.dto.*;
+import ypfunding.common.protocol.ImageTransfer;
 import ypfunding.common.protocol.packets.Packet;
 import ypfunding.common.protocol.packets.request.RequestFundingStatusPacket;
+import ypfunding.common.protocol.packets.request.RequestImageChunkPacket;
 import ypfunding.common.protocol.packets.request.RequestMyProjectsPacket;
 import ypfunding.common.protocol.packets.request.RequestProjectCreatePacket;
 import ypfunding.common.protocol.packets.request.RequestProjectDetailPacket;
@@ -107,7 +110,8 @@ public class MakerCliView {
         request.setProject(projectDTO);
         request.setRewards(rewards);
 
-        sendResultRequest(request, "프로젝트 등록 신청이 완료되었습니다! (상태: PENDING)");
+        uploadRewardImages(rewardImagesByIndex);   // 이미지 조각을 먼저 보내고, 등록 요청은 그 뒤에
+        sendResultRequest(request, "프로젝트 등록 신청이 완료되었습니다! (상태: PENDING)", timeoutFor(rewardImagesByIndex));
     }
 
     private ProjectDTO promptProjectBasicInfo() {
@@ -409,8 +413,10 @@ public class MakerCliView {
         RequestProjectResubmitPacket request = new RequestProjectResubmitPacket();
         request.setProject(updatedProject);
         request.setRewards(newRewards);
+        uploadRewardImages(newRewardImages);       // 이미지 조각을 먼저 보내고, 재신청 요청은 그 뒤에
         return sendResultRequest(request,
-                String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: PENDING)", projectId));
+                String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: PENDING)", projectId),
+                timeoutFor(newRewardImages));
     }
 
     private ProjectDetailDTO fetchProjectDetail(long projectId) {
@@ -472,9 +478,32 @@ public class MakerCliView {
         return null;
     }
 
+    // 리워드 이미지를 조각으로 나눠 먼저 보냄 (조각 id = 리워드 순번)
+    // 조각에는 응답이 없고, 성공·실패는 이어서 보내는 등록·재신청 요청의 결과로 받음
+    private void uploadRewardImages(Map<Integer, ImageDTO> images) {
+        if (images.isEmpty()) {
+            return;
+        }
+        System.out.printf("=> 리워드 이미지 %d장을 전송합니다...%n", images.size());
+        for (Map.Entry<Integer, ImageDTO> entry : images.entrySet()) {
+            for (RequestImageChunkPacket chunk : ImageTransfer.toRequestChunks(entry.getKey(), entry.getValue())) {
+                connector.sendPacket(chunk);
+            }
+        }
+    }
+
+    // 이미지가 있으면 업로드 시간까지 기다림
+    private long timeoutFor(Map<Integer, ImageDTO> images) {
+        return images.isEmpty() ? NetworkConstants.TIMEOUT_MS : NetworkConstants.IMAGE_TIMEOUT_MS;
+    }
+
     private boolean sendResultRequest(Packet request, String successMessage) {
+        return sendResultRequest(request, successMessage, NetworkConstants.TIMEOUT_MS);
+    }
+
+    private boolean sendResultRequest(Packet request, String successMessage, long timeoutMs) {
         try {
-            Packet reply = connector.request(request);
+            Packet reply = connector.request(request, timeoutMs);
             if (reply instanceof ResultSuccessPacket) {
                 ConsoleIO.printlnSuccess(successMessage);
                 return true;

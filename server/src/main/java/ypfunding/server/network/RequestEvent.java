@@ -73,6 +73,10 @@ public class RequestEvent {
         server.addUser(srcSocket, user);
     }
 
+    public ImageUploads getImageUploads() {
+        return server.getImageUploads(srcSocket);
+    }
+
     // 연결은 유지하고 로그인 정보만 해제
     public void logout() {
         server.removeUser(srcSocket);

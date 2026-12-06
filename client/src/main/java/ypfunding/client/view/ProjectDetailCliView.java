@@ -8,8 +8,12 @@ import ypfunding.common.dto.ProjectDTO;
 import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.dto.ReviewDTO;
 import ypfunding.common.dto.RewardDTO;
+import ypfunding.common.protocol.ImageTransfer;
 import ypfunding.common.protocol.packets.Packet;
+import ypfunding.common.protocol.packets.SequentialPacketResolver;
 import ypfunding.common.protocol.packets.request.RequestProjectDetailPacket;
+import ypfunding.common.protocol.packets.request.RequestRewardImagePacket;
+import ypfunding.common.protocol.packets.response.ResponseImageChunkPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectDetailPacket;
 import ypfunding.common.protocol.packets.result.ResultFailedPacket;
 import ypfunding.common.type.Category;
@@ -257,9 +261,26 @@ public class ProjectDetailCliView {
         return null;
     }
 
+    // 리워드 이미지 다운로드: 요청 1번 → 조각 응답 여러 개 (실패면 RESULT FAILED 하나)
     private ImageDTO fetchRewardImage(long rewardId) {
-        // TODO [네트워크 담당자의 이미지 분할 전송 다운로드 패킷 설계·추가 후 연동]:
-        ConsoleIO.printlnError("리워드 이미지 다운로드(분할 전송) 패킷 연동 대기 중입니다. (요청 리워드 #" + rewardId + ")");
+        RequestRewardImagePacket request = new RequestRewardImagePacket();
+        request.setRewardId(rewardId);
+        try {
+            SequentialPacketResolver resolver = ImageTransfer.newResolver();
+            Packet reply = connector.request(request);                // 첫 응답
+            while (reply instanceof ResponseImageChunkPacket chunk) {
+                resolver.receive(chunk);
+                if (resolver.isFullyReceived()) {
+                    return ImageTransfer.unpack(resolver.merge());
+                }
+                reply = connector.receive();                          // 다음 조각
+            }
+            printFailure(reply);
+        } catch (TimeoutException e) {
+            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+        } catch (Exception e) {
+            ConsoleIO.printlnError("리워드 이미지 다운로드 중 오류가 발생했습니다: " + e.getMessage());
+        }
         return null;
     }
 

@@ -7,6 +7,7 @@ import ypfunding.common.protocol.packets.request.RequestAllProjectsPacket;
 import ypfunding.common.protocol.packets.request.RequestFundCancelPacket;
 import ypfunding.common.protocol.packets.request.RequestFundPacket;
 import ypfunding.common.protocol.packets.request.RequestFundingStatusPacket;
+import ypfunding.common.protocol.packets.request.RequestImageChunkPacket;
 import ypfunding.common.protocol.packets.request.RequestLikeTogglePacket;
 import ypfunding.common.protocol.packets.request.RequestLoginPacket;
 import ypfunding.common.protocol.packets.request.RequestLogoutPacket;
@@ -28,17 +29,13 @@ import ypfunding.common.protocol.packets.request.RequestProjectSearchPacket;
 import ypfunding.common.protocol.packets.request.RequestReviewListPacket;
 import ypfunding.common.protocol.packets.request.RequestReviewWritePacket;
 import ypfunding.common.protocol.packets.request.RequestRewardCreatePacket;
+import ypfunding.common.protocol.packets.request.RequestRewardImagePacket;
 import ypfunding.common.protocol.packets.request.RequestRewardListPacket;
 import ypfunding.common.protocol.packets.request.RequestRewardUpdatePacket;
 import ypfunding.common.protocol.packets.request.RequestSignupPacket;
 import ypfunding.common.protocol.packets.request.RequestSupportStatusPacket;
 
-/**
- * REQUEST 패킷 등록표. 선언 순서(ordinal)가 헤더의 CODE.
- * - 순서가 바뀌면 그 뒤 기능들의 CODE도 바뀌므로 변경은 팀 합의 후 진행
- * - server의 RequestHandlers도 같은 순서로 등록해야 함 (서버 시작 시 검사)
- * - 데이터를 돌려주는 기능은 ResponsePackets에도 같은 상대 순서로 추가
- */
+//REQUEST 패킷 등록표, 선언 순서 = CODE
 @Getter
 public enum RequestPackets implements Packets{
     // ===== 공통 – 계정 =====
@@ -81,8 +78,12 @@ public enum RequestPackets implements Packets{
     SUPPORT_STATUS(RequestSupportStatusPacket.class),       // 0x1C 프로젝트 후원 현황
     ADMIN_LIST(RequestAdminListPacket.class),               // 0x1D 관리자 목록
 
+    // ===== 이미지 (분할 전송) =====
+    IMAGE_UPLOAD(RequestImageChunkPacket.class),            // 0x1E 리워드 이미지 업로드 조각
+    REWARD_IMAGE(RequestRewardImagePacket.class),           // 0x1F 리워드 이미지 다운로드
+
     // ===== 테스트 =====
-    MESSAGE(MessagePacket.class),                           // 0x1E 테스트 메시지
+    MESSAGE(MessagePacket.class),                           // 0x20 테스트 메시지
     ;
     private final Class<? extends RequestPacket> packetClass;
 

@@ -7,6 +7,7 @@ import ypfunding.common.util.DateTimeUtil;
 import ypfunding.common.util.LogUtil;
 import ypfunding.server.auth.LoginUser;
 import ypfunding.server.bootstrap.AppContext;
+import ypfunding.server.network.ImageUploads;
 import ypfunding.server.network.RequestManager;
 
 import javax.net.ssl.SSLContext;
@@ -33,12 +34,16 @@ public class RuntimeServer implements AutoCloseable {
     // login user pool
     private final Map<SocketChannel, LoginUser> userMap;
 
+    // 연결별 이미지 업로드 보관함
+    private final Map<SocketChannel, ImageUploads> uploadMap;
+
 
     private final AppContext context;
 
     private RuntimeServer(SSLContext sslContext) {
         this.sslContext = sslContext;
         userMap = new ConcurrentHashMap<>();
+        uploadMap = new ConcurrentHashMap<>();
         sslEngineMap = new ConcurrentHashMap<>();
         tlsConnectionMap = new ConcurrentHashMap<>();
         context = new AppContext();
@@ -54,6 +59,11 @@ public class RuntimeServer implements AutoCloseable {
 
     public void removeUser(SocketChannel socket) {
         userMap.remove(socket);
+        uploadMap.remove(socket);
+    }
+
+    public ImageUploads getImageUploads(SocketChannel socket) {
+        return uploadMap.computeIfAbsent(socket, s -> new ImageUploads());
     }
 
     public void endConnection(SocketChannel socket) {
@@ -66,6 +76,7 @@ public class RuntimeServer implements AutoCloseable {
         tlsConnectionMap.get(socket).close();
         tlsConnectionMap.remove(socket);
         userMap.remove(socket);
+        uploadMap.remove(socket);
     }
 
     public AppContext getAppContext() {

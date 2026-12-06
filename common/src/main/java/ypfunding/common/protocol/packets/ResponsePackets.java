@@ -2,6 +2,7 @@ package ypfunding.common.protocol.packets;
 
 import lombok.Getter;
 import ypfunding.common.protocol.packets.response.NotificationPacket;
+import ypfunding.common.protocol.packets.response.ResponseImageChunkPacket;
 import ypfunding.common.protocol.packets.response.ResponseAdminListPacket;
 import ypfunding.common.protocol.packets.response.ResponseAllProjectsPacket;
 import ypfunding.common.protocol.packets.response.ResponseFundingStatusPacket;
@@ -20,11 +21,7 @@ import ypfunding.common.protocol.packets.response.ResponseReviewListPacket;
 import ypfunding.common.protocol.packets.response.ResponseRewardListPacket;
 import ypfunding.common.protocol.packets.response.ResponseSupportStatusPacket;
 
-/**
- * RESPONSE 패킷 등록표. 선언 순서(ordinal)가 헤더의 CODE.
- * - 데이터를 돌려주는 기능만 등록, RequestPackets와 같은 상대 순서 유지
- * - 성공·실패만 알리는 기능은 RESULT(SUCCESS / FAILED)를 공유하므로 여기 없음
- */
+//RESPONSE 패킷 등록표, 선언 순서 = 헤더 CODE
 @Getter
 public enum ResponsePackets implements Packets{
     // ===== 공통 – 계정 =====
@@ -56,6 +53,9 @@ public enum ResponsePackets implements Packets{
 
     // ===== 서버 알림 (요청과 무관) =====
     NOTIFICATION(NotificationPacket.class),                 // 0x11 서버 알림
+
+    // ===== 이미지 (분할 전송) =====
+    IMAGE_DOWNLOAD(ResponseImageChunkPacket.class),         // 0x12 리워드 이미지 다운로드 조각
     ;
     private final Class<? extends ResponsePacket> packetClass;
 

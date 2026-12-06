@@ -22,6 +22,7 @@ public class NetworkConstants {
     public static final int MAX_PAYLOAD_SIZE = MAX_BUFFER_SIZE - HEADER_SIZE;
     public static final int MAX_BODY_SIZE = 0xFFFF;
     public static final int TIMEOUT_MS = 5000;
+    public static final int IMAGE_TIMEOUT_MS = 60000;
 
 
     static {

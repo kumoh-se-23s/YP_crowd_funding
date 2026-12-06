@@ -48,11 +48,12 @@ public class PacketManager {
     }
 
     private PacketManager() {
-
     }
 
+     //패킷 하나를 [TYPE(1) CODE(1) LENGTH(2) BODY] 바이트열로 변환
+     //최대 크기 65,535바이트, 더 크면 SequentialPacket으로 쪼개서 제작
     public static ByteBuffer mux(Packet packet) throws IOException {
-        // 헤더 + 최대 바디 크기만큼 선확보
+        // 헤더 + 최대 바디 크기만큼 확보
         ByteBuffer out = ByteBuffer.allocate(NetworkConstants.HEADER_SIZE + NetworkConstants.MAX_BODY_SIZE);
 
         out.put((byte) packet.getType().ordinal());   // TYPE
@@ -63,8 +64,8 @@ public class PacketManager {
         try {
             packet.encode(out);
         } catch (BufferOverflowException e) {
-            // 버퍼 초과
-            throw new IOException("바디 최대크기(" + NetworkConstants.MAX_BODY_SIZE + "바이트) 초과: "
+            //바디 크기초과
+            throw new IOException("바디가 최대 크기(" + NetworkConstants.MAX_BODY_SIZE + "바이트)를 초과: "
                     + packet.getClass().getSimpleName(), e);
         }
         int bodyLength = out.position() - bodyStart;
@@ -78,7 +79,7 @@ public class PacketManager {
         return out;
     }
 
-    // 패킷 클래스 → 헤더의 CODE
+    // 패킷 클래스에서 CODE 뽑아서 반환
     private static int codeOf(Packet packet) {
         Enum<?> code = switch (packet) {
             case RequestPacket _ -> PKT_TO_REQUESTS_MAP.get(packet.getClass());
@@ -87,7 +88,7 @@ public class PacketManager {
             default -> throw new IllegalStateException("Invalid packet type: " + packet.getClass());
         };
         if (code == null) {
-            // 등록표에 없으면 예외
+            //등록되지 않은 코드면 예외
             throw new IllegalStateException("등록되지 않은 패킷: " + packet.getClass().getSimpleName());
         }
         return code.ordinal();

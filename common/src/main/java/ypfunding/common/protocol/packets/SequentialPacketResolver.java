@@ -1,76 +1,90 @@
 package ypfunding.common.protocol.packets;
 
+import java.util.Arrays;
 
-import ypfunding.common.constant.NetworkConstants;
-import ypfunding.common.protocol.PacketManager;
-
-import java.nio.ByteBuffer;
-
+// 분할 전송 조각 해석
 public class SequentialPacketResolver {
 
+    private final int maxTotalBytes;   //데이터 최대 크기
+    private Integer id;                //첫 조각 id
+    private int chunkSize = -1;        //첫 조각 최대 길이
+    private int lastSeq = -1;          //마지막 조각 순서번호
+    private int totalLen;              //마지막 조각 기준 전체 길이
+    private int receivedCount;
     private byte[] data = new byte[0];
-    private boolean[] isReceived = new boolean[0];
-    private int id = -1;
-    private int determinedLen = -1;
-    private int receivedLen = 0;
-    private int bufferSize = 0;
+    private boolean[] received = new boolean[0];
 
-    public SequentialPacketResolver() {
-
+    public SequentialPacketResolver(int maxTotalBytes) {
+        this.maxTotalBytes = maxTotalBytes;
     }
 
-    public void receive(SequentialPacket pkt) {
+    public void receive(SequentialPacket packet) {
+        int seq = packet.getSequenceNum();
+        int size = packet.getMaxSeqLen();
+        int len = packet.getData().length;
 
-        if(id == -1){
-            id = pkt.id;
-        }else if(id != pkt.id){
-            throw new IllegalStateException("Packet id is not matched");
+        if (id == null) {
+            id = packet.getId();
+            chunkSize = size;
+        } else if (id != packet.getId()) {
+            throw new IllegalStateException("조각 id 불일치: " + packet.getId());
+        } else if (chunkSize != size) {
+            throw new IllegalStateException("조각 최대 길이 불일치: " + size);
+        }
+        if (seq < 0 || size <= 0 || len > size) {
+            throw new IllegalStateException("잘못된 조각 정보: seq=" + seq + ", size=" + size + ", len=" + len);
+        }
+        if (!packet.isLast() && len != size) {
+            throw new IllegalStateException("중간 조각이 가득 차 있지 않음: seq=" + seq);   // 빈틈 방지
+        }
+        if (lastSeq != -1 && seq > lastSeq) {
+            throw new IllegalStateException("마지막 조각 뒤의 조각: seq=" + seq);
         }
 
-        int seqNum = pkt.sequenceNum;
-        int off = seqNum * pkt.maxSeqLen;
-        if (pkt.isLast) {
-            determinedLen = pkt.sequenceNum + 1;
+        long end = (long) seq * size + len;   // int 넘침 방지
+        if (end > maxTotalBytes) {
+            throw new IllegalStateException("최대 크기(" + maxTotalBytes + "바이트) 초과");
         }
 
-        if (off + pkt.data.length > data.length) {
-            byte[] tmp = new byte[Math.max(off + pkt.data.length, bufferSize * 2)];
-            System.arraycopy(data, 0, tmp, 0, data.length);
-            data = tmp;
-        }
-        if(seqNum >= isReceived.length){
-            boolean[] tmp = new boolean[Math.max(seqNum + 1, isReceived.length * 2)];
-            System.arraycopy(isReceived, 0, tmp, 0, isReceived.length);
-            isReceived = tmp;
-        }
-
-        if(isReceived[seqNum]){
-            throw new IllegalStateException("Packet is already received");
-        }else{
-            isReceived[seqNum] = true;
+        if (packet.isLast()) {
+            if (lastSeq != -1) {
+                throw new IllegalStateException("마지막 조각 중복");
+            }
+            for (int i = seq + 1; i < received.length; i++) {
+                if (received[i]) throw new IllegalStateException("마지막 조각 뒤의 조각: seq=" + i);
+            }
+            lastSeq = seq;
+            totalLen = (int) end;
         }
 
-        System.arraycopy(pkt.data, 0, data, off, pkt.data.length);
-
-        bufferSize += pkt.data.length;
-        ++receivedLen;
+        ensureCapacity((int) end, seq + 1);
+        if (received[seq]) {
+            throw new IllegalStateException("중복 조각: seq=" + seq);
+        }
+        received[seq] = true;
+        System.arraycopy(packet.getData(), 0, data, seq * size, len);
+        receivedCount++;
     }
 
-
-    public boolean isFullyReceived(){
-        return determinedLen == receivedLen;
+    public boolean isFullyReceived() {
+        return lastSeq != -1 && receivedCount == lastSeq + 1;
     }
 
-    public ByteBuffer merge() {
-        if (determinedLen == -1 || !isFullyReceived()) {
-            throw new IllegalStateException("Packet is not fully received");
+    // 복원된 데이터 (정확히 전체 길이만큼)
+    public byte[] merge() {
+        if (!isFullyReceived()) {
+            throw new IllegalStateException("아직 모든 조각을 받지 못했습니다.");
         }
-        ByteBuffer bb = ByteBuffer.allocate(bufferSize + 8);
-        bb.putInt(id);
-        bb.putInt(bufferSize);
-        bb.put(data, 0, bufferSize);
-        bb.flip();
-        return bb;
+        return Arrays.copyOf(data, totalLen);
     }
 
+    // 필요할 때만 두 배씩 늘림 (최대 크기 이하)
+    private void ensureCapacity(int bytes, int count) {
+        if (bytes > data.length) {
+            data = Arrays.copyOf(data, Math.max(bytes, Math.min(maxTotalBytes, data.length * 2)));
+        }
+        if (count > received.length) {
+            received = Arrays.copyOf(received, Math.max(count, received.length * 2));
+        }
+    }
 }

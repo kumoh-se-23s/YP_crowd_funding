@@ -49,6 +49,10 @@ public enum RequestHandlers {
     SUPPORT_STATUS(RequestPackets.SUPPORT_STATUS, new SupportStatusPacketHandler()),
     ADMIN_LIST(RequestPackets.ADMIN_LIST, new AdminListPacketHandler()),
 
+    // ===== 이미지 (분할 전송) =====
+    IMAGE_UPLOAD(RequestPackets.IMAGE_UPLOAD, new ImageUploadPacketHandler()),
+    REWARD_IMAGE(RequestPackets.REWARD_IMAGE, new RewardImagePacketHandler()),
+
     // ===== 테스트 =====
     MESSAGE(RequestPackets.MESSAGE, new MessagePacketHandler()),
     ;
