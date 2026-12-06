@@ -6,6 +6,7 @@ import ypfunding.common.protocol.packets.*;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.BufferOverflowException;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -51,35 +52,45 @@ public class PacketManager {
     }
 
     public static ByteBuffer mux(Packet packet) throws IOException {
-        ByteBuffer out = ByteBuffer.allocate(NetworkConstants.MAX_BUFFER_SIZE);
-        out.put((byte) packet.getType().ordinal()); //request type
+        // 헤더 + 최대 바디 크기만큼 선확보
+        ByteBuffer out = ByteBuffer.allocate(NetworkConstants.HEADER_SIZE + NetworkConstants.MAX_BODY_SIZE);
 
-        switch (packet) {
-            case RequestPacket _ ->
-                    out.put((byte) PKT_TO_REQUESTS_MAP.get(packet.getClass()).ordinal());
-            case ResponsePacket _ ->
-                    out.put((byte) PKT_TO_RESPONSE_MAP.get(packet.getClass()).ordinal());
-            case ResultPacket _ ->
-                    out.put((byte) PKT_TO_RESULT_MAP.get(packet.getClass()).ordinal());
-            default -> throw new IllegalStateException("Invalid packet type: " + packet.getClass());
+        out.put((byte) packet.getType().ordinal());   // TYPE
+        out.put((byte) codeOf(packet));               // CODE
+        out.putShort((short) 0);                      // LENGTH
+
+        int bodyStart = out.position();
+        try {
+            packet.encode(out);
+        } catch (BufferOverflowException e) {
+            // 버퍼 초과
+            throw new IOException("바디 최대크기(" + NetworkConstants.MAX_BODY_SIZE + "바이트) 초과: "
+                    + packet.getClass().getSimpleName(), e);
         }
+        int bodyLength = out.position() - bodyStart;
 
-        out.putShort((short) 0); //length of packet
-        int size0 = out.position();
-        packet.encode(out);
-        int size1 = out.position();
-
-        if (size1 > Short.MAX_VALUE) {
-            throw new IOException("Packet too large: " + size1);
-        }
-
-        out.putShort(2, (short) (size1 - size0));
+        out.putShort(2, (short) bodyLength);
         out.flip();
 
         //로깅
         PacketLogger.logSend(packet, out);
 
         return out;
+    }
+
+    // 패킷 클래스 → 헤더의 CODE
+    private static int codeOf(Packet packet) {
+        Enum<?> code = switch (packet) {
+            case RequestPacket _ -> PKT_TO_REQUESTS_MAP.get(packet.getClass());
+            case ResponsePacket _ -> PKT_TO_RESPONSE_MAP.get(packet.getClass());
+            case ResultPacket _ -> PKT_TO_RESULT_MAP.get(packet.getClass());
+            default -> throw new IllegalStateException("Invalid packet type: " + packet.getClass());
+        };
+        if (code == null) {
+            // 등록표에 없으면 예외
+            throw new IllegalStateException("등록되지 않은 패킷: " + packet.getClass().getSimpleName());
+        }
+        return code.ordinal();
     }
 
     private static RawPacketTemp demuxRequestPacket(int packetCode, int payloadLen, ByteBuffer buffer) {

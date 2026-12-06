@@ -20,6 +20,7 @@ public class NetworkConstants {
     public static final int MESSAGE_TYPE_HEADER_SIZE = 2;
     public static final int HEADER_SIZE = PACKET_LEN_HEADER_SIZE + MESSAGE_TYPE_HEADER_SIZE;
     public static final int MAX_PAYLOAD_SIZE = MAX_BUFFER_SIZE - HEADER_SIZE;
+    public static final int MAX_BODY_SIZE = 0xFFFF;
     public static final int TIMEOUT_MS = 5000;
 
 
