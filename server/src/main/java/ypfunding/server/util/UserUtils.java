@@ -9,18 +9,18 @@ public final class UserUtils {
 
     public static void assertAdmin(LoginUser user) {
         if (checkNotAdmin(user)) {
-            throw new PermissionDeniedException(user + " is not admin");
+            throw new PermissionDeniedException("관리자만 사용할 수 있는 기능입니다.");
         }
     }
     public static void assertMaker(LoginUser user) {
         if (checkNotMaker(user)) {
-            throw new PermissionDeniedException(user + " is not maker");
+            throw new PermissionDeniedException("메이커만 사용할 수 있는 기능입니다.");
         }
     }
 
     public static void assertSupporter(LoginUser user) {
         if (checkNotSupporter(user)) {
-            throw new PermissionDeniedException(user + " is not supporter");
+            throw new PermissionDeniedException("서포터만 사용할 수 있는 기능입니다.");
         }
     }
 

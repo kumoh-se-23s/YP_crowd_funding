@@ -41,19 +41,28 @@ public class FundingStatusService extends Service {
         });
     }
 
-    //메이커 본인 프로젝트 하나의 펀딩 현황 (CLI용)
-    public FundingStatusDTO getFundingStatus(LoginUser maker, long projectId) {
-        UserUtils.assertMaker(maker);
+    //프로젝트 하나의 펀딩 현황 (CLI용)
+    //메이커: 본인 프로젝트만 / 관리자: 모든 프로젝트 (관리자 펀딩 현황의 개설자·후원자 상세 조회)
+    public FundingStatusDTO getFundingStatus(LoginUser user, long projectId) {
+        boolean admin = !UserUtils.checkNotAdmin(user);
+        if (!admin) {
+            UserUtils.assertMaker(user);
+        }
 
         return transactionManager.execute(conn -> {
+            List<ProjectQueryDTO> candidates = admin
+                    ? projectQueryDAO.getAllProjects(conn)     // 관리자 펀딩 현황 목록과 같은 범위 (승인된 프로젝트)
+                    : findMyProjects(conn, user);
             ProjectQueryDTO project = null;
-            for (ProjectQueryDTO p : findMyProjects(conn, maker)) {
+            for (ProjectQueryDTO p : candidates) {
                 if (p.getProjectId() == projectId) {
                     project = p;
                 }
             }
             if (project == null) {
-                throw new BusinessException("본인 프로젝트의 펀딩 현황만 볼 수 있습니다.");
+                throw new BusinessException(admin
+                        ? "승인된 프로젝트가 아닙니다. (#" + projectId + ")"
+                        : "본인 프로젝트의 펀딩 현황만 볼 수 있습니다.");
             }
             return toFundingStatus(conn, project);
         });
