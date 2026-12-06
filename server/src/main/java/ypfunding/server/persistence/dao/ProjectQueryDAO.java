@@ -639,7 +639,7 @@ public class ProjectQueryDAO extends DAO {
         dto.setGoal(rs.getLong(ProjectsDAO.Columns.GOAL.toString()));
         dto.setDuration(rs.getInt(ProjectsDAO.Columns.DURATION.toString()));
         dto.setApprovalStatus(ApprovalStatus.valueOf(rs.getString(ProjectsDAO.Columns.APPROVAL_STATUS.toString())));
-        dto.setCategoryName((Category) rs.getObject(ProjectsDAO.Columns.CATEGORY_NAME.toString())); // 이거 체크한번 바람니다
+        dto.setCategoryName(Category.valueOf(rs.getString(ProjectsDAO.Columns.CATEGORY_NAME.toString())));
         dto.setStartDate(rs.getObject(ProjectsDAO.Columns.START_DATE.toString(), LocalDateTime.class));
         dto.setEndDate(rs.getObject(ProjectsDAO.Columns.END_DATE.toString(), LocalDateTime.class));
         dto.setSupporterCount(rs.getLong(Columns.SUPPORTER_COUNT.toString()));
