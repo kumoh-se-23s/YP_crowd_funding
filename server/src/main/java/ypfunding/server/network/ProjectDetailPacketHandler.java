@@ -11,6 +11,7 @@ public class ProjectDetailPacketHandler implements RequestHandler<RequestProject
     public void handle(RequestEvent event, RequestProjectDetailPacket packet) {
         ProjectDetailDTO detail = event.getServer().getAppContext().getProjectService()
                 .getProjectDetail(event.getLoginUser(), packet.getProjectId());
+        event.getServer().getAppContext().getLikeService().fillLikeInfo(event.getLoginUser(), detail);
         ResponseProjectDetailPacket response = new ResponseProjectDetailPacket();
         response.setDetail(detail);
         event.reply(response);

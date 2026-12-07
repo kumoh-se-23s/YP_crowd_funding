@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 //프로젝트 승인 상태
 public enum ApprovalStatus {
-    PENDING("신청"),
+    PENDING("승인 대기"),
     APPROVED("승인"),
     REJECTED("반려");
 

@@ -15,14 +15,14 @@ import java.nio.ByteBuffer;
 public class RequestProjectFilterPacket implements RequestPacket {
 
     private Category category;                          // null이면 전체 카테고리
-    private boolean ongoing;                            // true = 진행 중, false = 마감
+    private Boolean ongoing;                            // true = 진행 중, false = 마감, null = 전체
     private SupporterSortType sortType = SupporterSortType.LATEST;
     private boolean ascending;                          // 최신순이면 무시
 
     @Override
     public void encode(ByteBuffer out) {
         PacketIO.putEnum(out, category);
-        PacketIO.putBoolean(out, ongoing);
+        out.put(ongoing == null ? (byte) 2 : (ongoing ? (byte) 1 : (byte) 0)); // 0 마감, 1 진행 중, 2 전체
         PacketIO.putEnum(out, sortType);
         PacketIO.putBoolean(out, ascending);
     }
@@ -30,7 +30,8 @@ public class RequestProjectFilterPacket implements RequestPacket {
     @Override
     public void decode(ByteBuffer in) {
         category = PacketIO.getEnum(in, Category.class);
-        ongoing = PacketIO.getBoolean(in);
+        byte progress = in.get();
+        ongoing = progress == 2 ? null : progress == 1;
         sortType = PacketIO.getEnum(in, SupporterSortType.class);
         ascending = PacketIO.getBoolean(in);
     }

@@ -9,14 +9,14 @@ import ypfunding.client.view.AuthCliView;
 import ypfunding.client.view.MakerCliView;
 import ypfunding.client.view.ProjectDetailCliView;
 import ypfunding.client.view.SupporterCliView;
+import ypfunding.common.protocol.PacketLogger;
 import ypfunding.common.type.UserType;
 
-/**
- * ClientTCPConnector로 서버에 연결하고 로그인 상태 및 사용자 역할(MAKER, ADMIN, SUPPORTER)에 따라 화면을 분기
- */
 public class ClientMain {
 
     public static void main(String[] args) {
+        PacketLogger.setEnabled(false);
+        ConsoleIO.clearScreen();
         try (ClientNetworkConnector connector = new ClientTCPConnector()) {
             System.out.println("서버에 접속 중...");
             connector.start();
@@ -45,7 +45,17 @@ public class ClientMain {
             }
             System.out.println("프로그램을 종료합니다. 이용해 주셔서 감사합니다.");
         } catch (Exception e) {
-            ConsoleIO.printlnError("서버 연결 또는 실행 중 오류가 발생했습니다: " + e.getMessage());
+            ConsoleIO.printlnError("서버에 연결하지 못했거나 실행 중 오류가 발생했습니다. (원인: " + rootCause(e) + ")");
         }
+    }
+
+    // 가장 안쪽 원인의 종류랑 메시지 포맷팅
+    private static String rootCause(Throwable e) {
+        Throwable cause = e;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        String message = cause.getMessage();
+        return cause.getClass().getSimpleName() + (message == null || message.isBlank() ? "" : ": " + message);
     }
 }

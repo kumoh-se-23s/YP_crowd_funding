@@ -13,4 +13,6 @@ public class FundingStatusDTO {
     private ProjectQueryDTO project;
     private List<RewardStatusDTO> rewards;
     private List<FundingSupporterDTO> supporters;
+    private String makerName;
+    private String makerLoginId;
 }

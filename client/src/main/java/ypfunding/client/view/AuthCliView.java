@@ -3,6 +3,7 @@ package ypfunding.client.view;
 import ypfunding.client.network.ClientNetworkConnector;
 import ypfunding.client.session.ClientSession;
 import ypfunding.client.util.ConsoleIO;
+import ypfunding.client.util.ReplyPrinter;
 import ypfunding.common.dto.UserDTO;
 import ypfunding.common.protocol.packets.Packet;
 import ypfunding.common.protocol.packets.request.RequestLoginPacket;
@@ -11,7 +12,6 @@ import ypfunding.common.protocol.packets.request.RequestPasswordChangePacket;
 import ypfunding.common.protocol.packets.request.RequestProfileUpdatePacket;
 import ypfunding.common.protocol.packets.request.RequestSignupPacket;
 import ypfunding.common.protocol.packets.response.ResponseLoginPacket;
-import ypfunding.common.protocol.packets.result.ResultFailedPacket;
 import ypfunding.common.protocol.packets.result.ResultSuccessPacket;
 
 import java.util.concurrent.TimeoutException;
@@ -35,7 +35,7 @@ public class AuthCliView {
      * @return 계속 실행이면 true, 종료(0)이면 false
      */
     public boolean showAnonymousMenu() {
-        System.out.println();
+        ConsoleIO.clearScreen();
         ConsoleIO.printDoubleLine();
         System.out.println("         [ YP 크라우드펀딩 시스템 ]");
         ConsoleIO.printDoubleLine();
@@ -61,9 +61,10 @@ public class AuthCliView {
      * 로그인 [REQUEST 0x00 -> RESPONSE 0x00 / RESULT FAILED]
      */
     private void handleLogin() {
-        System.out.println();
-        String loginId = ConsoleIO.readLine("• 아이디 : ");
-        String password = ConsoleIO.readLine("• 비밀번호 : ");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("로그인");
+        String loginId = ConsoleIO.readLine("· 아이디 : ");
+        String password = ConsoleIO.readLine("· 비밀번호 : ");
 
         RequestLoginPacket request = new RequestLoginPacket();
         request.setId(loginId);
@@ -74,50 +75,42 @@ public class AuthCliView {
             if (reply instanceof ResponseLoginPacket response) {
                 UserDTO userDto = response.getUser();
                 ClientSession.login(userDto);
-                System.out.printf("=> [로그인 성공] %s님(%s), 환영합니다!%n",
-                        userDto.getName(), userDto.getUserType().name());
+                ConsoleIO.printResult(String.format("=> [로그인 성공] %s님(%s), 환영합니다!",
+                        userDto.getName(), userDto.getUserType().getDisplayName()));
             } else {
-                printFailure(reply);
+                ReplyPrinter.printFailure(reply);
             }
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
         } catch (Exception e) {
-            ConsoleIO.printlnError("로그인 통신 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("로그인", e);
         }
     }
 
     /**
      * 로그아웃 [REQUEST 0x02 -> RESULT SUCCESS / FAILED]
+     * 서버 응답과 상관없이 화면은 로그아웃하고, 결과 문구는 하나로 통일한다
      */
     public void logout() {
         try {
-            Packet reply = connector.request(new RequestLogoutPacket());
-            if (reply instanceof ResultSuccessPacket) {
-                ClientSession.logout();
-                ConsoleIO.printlnSuccess("로그아웃되었습니다.");
-            } else {
-                printFailure(reply);
-                ClientSession.logout();
-            }
-        } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다. 로컬 세션을 종료합니다.");
-            ClientSession.logout();
-        } catch (Exception e) {
-            ConsoleIO.printlnError("로그아웃 통신 중 오류가 발생했습니다: " + e.getMessage());
-            ClientSession.logout();
+            connector.request(new RequestLogoutPacket());
+        } catch (Exception ignored) {
+            // 서버가 응답하지 않아도 클라이언트 세션은 비운다
         }
+        ClientSession.logout();
+        ConsoleIO.printResult("=> 로그아웃되었습니다.");
     }
 
     /**
      * 서포터 회원가입 [REQUEST 0x01 -> RESULT SUCCESS / FAILED]
      */
     private void handleSignup() {
-        System.out.println();
-        System.out.println("---------------- [서포터 회원가입] ----------------");
-        String loginId = ConsoleIO.readNonBlankString("• 아이디 (최대 30자) : ");
-        String password = ConsoleIO.readNonBlankString("• 비밀번호 : ");
-        String name = ConsoleIO.readNonBlankString("• 이름 (최대 30자) : ");
-        String address = ConsoleIO.readNonBlankString("• 주소(배송지) : ");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("서포터 회원가입");
+        String loginId = ConsoleIO.readNonBlankString("· 아이디 (최대 30자) : ");
+        String password = ConsoleIO.readNonBlankString("· 비밀번호 : ");
+        String name = ConsoleIO.readNonBlankString("· 이름 (최대 30자) : ");
+        String address = ConsoleIO.readNonBlankString("· 주소(배송지) : ");
 
         RequestSignupPacket request = new RequestSignupPacket();
         request.setLoginId(loginId);
@@ -139,8 +132,8 @@ public class AuthCliView {
      */
     public void showProfileUpdateMenu() {
         while (true) {
-            System.out.println();
-            System.out.println("---------------- [개인정보 수정] ----------------");
+            ConsoleIO.clearScreen();
+            ConsoleIO.printTitle("개인정보 수정");
             UserDTO current = ClientSession.getUserDto();
             if (current != null) {
                 System.out.printf(" [현재 정보] 이름: %s | 주소: %s%n",
@@ -167,8 +160,8 @@ public class AuthCliView {
      * 변경 성공 시 ClientSession의 이름·주소도 즉시 갱신
      */
     private void updateNameAndAddress() {
-        String newName = ConsoleIO.readNonBlankString("• 새 이름 입력 : ");
-        String newAddress = ConsoleIO.readNonBlankString("• 새 주소 입력 : ");
+        String newName = ConsoleIO.readNonBlankString("· 새 이름 입력 : ");
+        String newAddress = ConsoleIO.readNonBlankString("· 새 주소 입력 : ");
 
         RequestProfileUpdatePacket request = new RequestProfileUpdatePacket();
 
@@ -189,8 +182,8 @@ public class AuthCliView {
      * 비밀번호 변경 [REQUEST 0x05 -> RESULT]
      */
     private void updatePassword() {
-        String currentPassword = ConsoleIO.readNonBlankString("• 현재 비밀번호 입력 : ");
-        String newPassword = ConsoleIO.readNonBlankString("• 새 비밀번호 입력 : ");
+        String currentPassword = ConsoleIO.readNonBlankString("· 현재 비밀번호 입력 : ");
+        String newPassword = ConsoleIO.readNonBlankString("· 새 비밀번호 입력 : ");
 
         RequestPasswordChangePacket request = new RequestPasswordChangePacket();
 
@@ -210,22 +203,14 @@ public class AuthCliView {
                 ConsoleIO.printlnSuccess(successMessage);
                 return true;
             }
-            printFailure(reply);
+            ReplyPrinter.printFailure(reply);
             return false;
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
             return false;
         } catch (Exception e) {
-            ConsoleIO.printlnError("서버 통신 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("서버 통신", e);
             return false;
-        }
-    }
-
-    private void printFailure(Packet reply) {
-        if (reply instanceof ResultFailedPacket failed) {
-            ConsoleIO.printlnError(failed.getReason());
-        } else {
-            ConsoleIO.printlnError("예상하지 못한 서버 응답입니다: " + reply.getClass().getSimpleName());
         }
     }
 }

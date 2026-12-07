@@ -2,9 +2,14 @@ package ypfunding.client.util;
 
 import ypfunding.common.type.Category;
 
+import java.io.Console;
+import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -12,12 +17,81 @@ import java.util.Scanner;
  * 콘솔 입출력 검증(숫자, 문자열, Y/N, 파일 경로, 카테고리 선택) 및 포맷팅을 담당하는 유틸리티 클래스.
  */
 public final class ConsoleIO {
+
+    // 터미널(cmd, PowerShell, Windows Terminal)에서 실행 중인지. IDE 실행 창이나 입력 리다이렉트면 false
+    private static final boolean TERMINAL = isTerminal();
+
     //모든 Scanner 객체는 ConsoleIO 아래에서 관리
-    private static final Scanner SCANNER = new Scanner(System.in);
+    // 터미널이면 콘솔 인코딩(한글 Windows는 CP949)으로 읽어야 한글 입력이 깨지지 않는다
+    private static final Scanner SCANNER = new Scanner(System.in, inputCharset());
+
+    // 마지막 입력 이후 출력한 결과 메시지. 화면을 지운 뒤 새 화면 맨 위에 다시 보여준다
+    private static final List<String> RESULT_LINES = new ArrayList<>();
 
     //유틸 클래스 -> 생성자 호출 방지
     private ConsoleIO() {
     }
+
+    private static boolean isTerminal() {
+        Console console = System.console();
+        return console != null && console.isTerminal();
+    }
+
+    private static Charset inputCharset() {
+        if (!TERMINAL) {
+            return Charset.defaultCharset();
+        }
+        try {
+            return Charset.forName(System.getProperty("stdin.encoding"));
+        } catch (RuntimeException e) {
+            return Charset.defaultCharset();
+        }
+    }
+
+    // =========================================================================
+    // 화면 전환
+    // =========================================================================
+
+    /**
+     * 콘솔 화면을 지우고, 직전 화면에서 출력한 결과 메시지를 새 화면 맨 위에 다시 보여준다.
+     * 터미널이 아니면(IDE 실행 창 등) 지우지 않고 빈 줄만 출력한다.
+     */
+    public static void clearScreen() {
+        List<String> carried = new ArrayList<>(RESULT_LINES);
+        RESULT_LINES.clear();
+        if (!TERMINAL) {
+            System.out.println();
+            return;
+        }
+        System.out.flush();
+        try {
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+            } else {
+                System.out.print("\033[H\033[2J\033[3J");
+                System.out.flush();
+            }
+        } catch (IOException e) {
+            System.out.println();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!carried.isEmpty()) {
+            carried.forEach(System.out::println);
+            System.out.println();
+        }
+    }
+
+    /**
+     * 안내 문구를 보여주고 엔터를 기다린다. 무엇을 입력했든 엔터를 치면 넘어간다.
+     */
+    public static void waitEnter() {
+        readLine("돌아가려면 Enter를 누르세요. ");
+    }
+
+    // =========================================================================
+    // 입력
+    // =========================================================================
 
     /**
      * 프롬프트를 출력 후 한 라인의 문자열 입력받음
@@ -30,7 +104,9 @@ public final class ConsoleIO {
         if (!SCANNER.hasNextLine()) {
             return "";
         }
-        return SCANNER.nextLine().trim();
+        String line = SCANNER.nextLine().trim();
+        RESULT_LINES.clear(); // 입력을 받았으면 앞의 결과 메시지는 이미 본 것
+        return line;
     }
 
     /**
@@ -75,12 +151,19 @@ public final class ConsoleIO {
      * @return 범위 내의 정수
      */
     public static int readIntInRange(String prompt, int min, int max) {
+        return readIntInRange(prompt, min, max, String.format("%d ~ %d 사이의 번호를 입력해 주세요.", min, max));
+    }
+
+    /**
+     * 지정된 범위(min ~ max) 내의 int 입력 받기. 범위 밖이면 outOfRangeMessage를 출력하고 다시 입력받는다.
+     */
+    public static int readIntInRange(String prompt, int min, int max, String outOfRangeMessage) {
         while (true) {
             int value = readInt(prompt);
             if (min <= value && value <= max) {
                 return value;
             }
-            printlnError(String.format("%d ~ %d 사이의 번호를 입력해 주세요.", min, max));
+            printlnError(outOfRangeMessage);
         }
     }
 
@@ -115,6 +198,19 @@ public final class ConsoleIO {
                 return value;
             }
             printlnError(min + " 이상의 숫자를 입력해 주세요.");
+        }
+    }
+
+    /**
+     * 지정된 범위(min ~ max) 내의 long 입력 받기
+     */
+    public static long readLongInRange(String prompt, long min, long max) {
+        while (true) {
+            long value = readLong(prompt);
+            if (min <= value && value <= max) {
+                return value;
+            }
+            printlnError(String.format(Locale.KOREA, "%,d ~ %,d 사이의 숫자를 입력해 주세요.", min, max));
         }
     }
 
@@ -170,17 +266,31 @@ public final class ConsoleIO {
      * @return 선택된 Category enum
      */
     public static Category selectSingleCategory() {
+        printCategories();
+        int choice = readIntInRange("· 카테고리 번호 선택 (1~" + Category.values().length + " 중 1개) : ",
+                1, Category.values().length);
+        return Category.values()[choice - 1];
+    }
+
+    // 카테고리 목록을 한 줄에 6개씩, 칸을 맞춰 출력한다
+    public static void printCategories() {
         Category[] categories = Category.values();
-        System.out.println("• 카테고리 목록 :");
+        int width = 0;
+        for (Category c : categories) {
+            width = Math.max(width, displayWidth(c.getDisplayName()));
+        }
+        System.out.println("· 카테고리 목록 :");
         for (int i = 0; i < categories.length; i++) {
-            System.out.printf(" [%d] %-8s", i + 1, categories[i].getDisplayName());
+            System.out.print(String.format(" [%2d] ", i + 1) + padRight(categories[i].getDisplayName(), width + 1));
             if ((i + 1) % 6 == 0 || i == categories.length - 1) {
                 System.out.println();
             }
         }
-        int choice = readIntInRange("• 카테고리 번호 선택 (1~" + categories.length + " 중 1개) : ", 1, categories.length);
-        return categories[choice - 1];
     }
+
+    // =========================================================================
+    // 출력 형식
+    // =========================================================================
 
     /**
      * 원 단위로 포매팅
@@ -193,6 +303,49 @@ public final class ConsoleIO {
             return "0원";
         }
         return String.format(Locale.KOREA, "%,d원", amount);
+    }
+
+    /**
+     * 화면에서 차지하는 칸 수. 한글·한자·전각 문자는 2칸, 나머지는 1칸으로 센다.
+     */
+    public static int displayWidth(String text) {
+        if (text == null) {
+            return 0;
+        }
+        int width = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            width += isWide(cp) ? 2 : 1;
+            i += Character.charCount(cp);
+        }
+        return width;
+    }
+
+    private static boolean isWide(int cp) {
+        return (cp >= 0x1100 && cp <= 0x115F)      // 한글 자모
+                || (cp >= 0x2E80 && cp <= 0xA4CF)  // 한중일 문자, 한글 호환 자모
+                || (cp >= 0xAC00 && cp <= 0xD7A3)  // 한글 음절
+                || (cp >= 0xF900 && cp <= 0xFAFF)
+                || (cp >= 0xFE30 && cp <= 0xFE4F)
+                || (cp >= 0xFF00 && cp <= 0xFF60)  // 전각 기호
+                || (cp >= 0xFFE0 && cp <= 0xFFE6)
+                || (cp >= 0x1F300 && cp <= 0x1FAFF); // 이모지
+    }
+
+    /**
+     * 화면 칸 수 기준으로 오른쪽을 공백으로 채운다
+     */
+    public static String padRight(String text, int width) {
+        String s = text == null ? "" : text;
+        return s + " ".repeat(Math.max(0, width - displayWidth(s)));
+    }
+
+    /**
+     * 화면 칸 수 기준으로 왼쪽을 공백으로 채운다 (금액·숫자 오른쪽 정렬용)
+     */
+    public static String padLeft(String text, int width) {
+        String s = text == null ? "" : text;
+        return " ".repeat(Math.max(0, width - displayWidth(s))) + s;
     }
 
     /**
@@ -209,11 +362,30 @@ public final class ConsoleIO {
         System.out.println("------------------------------------------------------------");
     }
 
+    /**
+     * 화면 제목을 "==== [제목] ====" 형태로 출력
+     */
+    public static void printTitle(String title) {
+        System.out.println("================ [" + title + "] ================");
+    }
+
+    /**
+     * 처리 결과 한 줄을 출력한다. 다음 화면으로 넘어가며 화면을 지워도 새 화면 맨 위에 다시 보인다.
+     */
+    public static void printResult(String line) {
+        System.out.println(line);
+        RESULT_LINES.add(line);
+    }
+
     public static void printlnSuccess(String message) {
-        System.out.println("=> [완료] " + message);
+        printResult("=> [완료] " + message);
     }
 
     public static void printlnError(String message) {
-        System.out.println("=> [실패] " + message);
+        printResult("=> [실패] " + message);
+    }
+
+    public static void printlnCancel(String message) {
+        printResult("=> [취소] " + message);
     }
 }

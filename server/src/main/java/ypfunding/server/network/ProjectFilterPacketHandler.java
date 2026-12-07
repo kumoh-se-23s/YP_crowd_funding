@@ -20,11 +20,17 @@ public class ProjectFilterPacketHandler implements RequestHandler<RequestProject
         SimpleOrderBySelector sort = SupporterSorts.of(packet.getSortType(), packet.isAscending());
 
         List<ProjectQueryDTO> projects;
-        if (packet.getCategory() != null) {
-            projects = packet.isOngoing()
+        Boolean ongoing = packet.getOngoing();
+        if (ongoing == null) {
+            // 진행 상태 전체: 진행 중·마감 전체에서 카테고리만 거른다
+            projects = queryService.getAllActiveOrEndedProjects(user, sort).stream()
+                    .filter(p -> packet.getCategory() == null || p.getCategoryName() == packet.getCategory())
+                    .toList();
+        } else if (packet.getCategory() != null) {
+            projects = ongoing
                     ? queryService.filterActiveProjects(user, packet.getCategory(), sort)
                     : queryService.filterEndedProjects(user, packet.getCategory(), sort);
-        } else if (packet.isOngoing()) {
+        } else if (ongoing) {
             // 전체 카테고리 + 진행 중: 이름 조건 없는 진행 중 검색과 같다
             projects = queryService.searchActiveProjects(user, "", sort);
         } else {

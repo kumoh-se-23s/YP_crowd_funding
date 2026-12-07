@@ -77,6 +77,10 @@ public class ResponseProjectDetailPacket implements ResponsePacket {
             PacketIO.putString(out, rejectDTO.getReason());
             PacketIO.putString(out, rejectDTO.getCreatedAt() == null ? null : rejectDTO.getCreatedAt().toString());
         }
+
+        // 6. 좋아요 수, 내가 눌렀는지
+        out.putInt(detail.getLikeCount());
+        PacketIO.putBoolean(out, detail.isLiked());
     }
 
     @Override
@@ -146,5 +150,9 @@ public class ResponseProjectDetailPacket implements ResponsePacket {
             rejectDTO.setCreatedAt(createdRaw == null ? null : LocalDateTime.parse(createdRaw));
             detail.setLatestRejectReason(rejectDTO);
         }
+
+        // 6. 좋아요 수, 내가 눌렀는지
+        detail.setLikeCount(in.getInt());
+        detail.setLiked(PacketIO.getBoolean(in));
     }
 }

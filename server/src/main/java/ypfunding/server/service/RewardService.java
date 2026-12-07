@@ -206,7 +206,7 @@ public class RewardService extends Service{
 
     private void requireLoginUser(LoginUser loginUser) {
         if (loginUser == null) {
-            throw new PermissionDeniedException("로그인이 필요한 기능입니다.");
+            throw new PermissionDeniedException("로그인이 필요합니다.");
         }
     }
 
@@ -286,7 +286,7 @@ public class RewardService extends Service{
             throw new PermissionDeniedException("본인이 등록한 프로젝트의 리워드만 추가하거나 수정할 수 있습니다.");
         }
         if (project.getApprovalStatus() == ApprovalStatus.APPROVED) {
-            throw new BusinessException("승인된(APPROVED) 프로젝트의 리워드는 추가하거나 수정할 수 없습니다.");
+            throw new BusinessException("승인된 프로젝트의 리워드는 추가하거나 수정할 수 없습니다.");
         }
     }
 

@@ -2,6 +2,7 @@ package ypfunding.server.service;
 
 import ypfunding.common.dto.LikeDTO;
 import ypfunding.common.dto.ProjectDTO;
+import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.type.UserType;
 import ypfunding.server.auth.LoginUser;
 import ypfunding.server.exception.BusinessException;
@@ -46,6 +47,17 @@ public class LikeService extends Service{
                 return false;
             likesDAO.insert(conn, newLike(user.userId(), projectId));
             return true;
+        });
+    }
+
+    // 상세 화면용: 좋아요 수와, 서포터 본인이 눌렀는지를 채운다
+    public void fillLikeInfo(LoginUser user, ProjectDetailDTO detail) {
+        long projectId = detail.getProject().getProjectId();
+        transactionManager.execute(conn -> {
+            detail.setLikeCount(likesDAO.getLikeCount(conn, projectId));
+            detail.setLiked(user != null && user.userType() == UserType.SUPPORTER
+                    && likesDAO.exists(conn, user.userId(), projectId));
+            return null;
         });
     }
 

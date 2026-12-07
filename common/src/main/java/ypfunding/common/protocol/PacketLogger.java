@@ -24,7 +24,12 @@ import java.time.format.DateTimeFormatter;
 
 //패킷 내용 로거
 public class PacketLogger {
-    public static final boolean ENABLED = true;
+    //사용 여부 세팅
+    private static volatile boolean enabled = true;
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+    }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
     private static final int BYTES_PER_LINE = 16;
@@ -33,7 +38,7 @@ public class PacketLogger {
 
     //mux에서 호출, frame = 헤더 + 바디 전체
     static void logSend(Packet packet, ByteBuffer frame) {
-        if (!ENABLED) return;
+        if (!enabled) return;
         ByteBuffer f = frame.duplicate(); // 원본 position 손 안댐
         int type = Byte.toUnsignedInt(f.get());
         int code = Byte.toUnsignedInt(f.get());
@@ -43,7 +48,7 @@ public class PacketLogger {
 
     //demux에서 호출, 바디를 한 번 더 디코딩해서 로깅
     static void logReceive(RawPacketTemp raw) {
-        if (!ENABLED) return;
+        if (!enabled) return;
         Packet decoded = null;
         try {
             decoded = PacketManager.decodePacket(raw.payload().duplicate(), raw.packetClass());

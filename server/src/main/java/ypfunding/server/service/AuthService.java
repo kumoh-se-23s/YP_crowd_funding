@@ -17,7 +17,7 @@ import java.util.Objects;
 
 //비밀번호, 해시, salt를 다루는 service
 public class AuthService extends Service{
-    public static final String LOGIN_FAILED_MESSAGE = "아이디 또는 비밀번호가 올바르지 않음";
+    public static final String LOGIN_FAILED_MESSAGE = "아이디 또는 비밀번호가 올바르지 않습니다.";
 
     private final UserManagedDAO userManagedDAO;
     private final Clock clock;

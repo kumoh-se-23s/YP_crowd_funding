@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 public enum AdminSortType {
     LATEST("최신순"),
     TOTAL_AMOUNT("총 펀딩 금액순"),
-    ACHIEVEMENT_RATE("달성순"),
+    ACHIEVEMENT_RATE("달성률순"),
     SUPPORT_COUNT("서포터 수순");
 
     private final String displayName;

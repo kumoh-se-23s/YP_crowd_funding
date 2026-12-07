@@ -43,7 +43,7 @@ public class ImageUploads {
                 completed.put(id, ImageTransfer.unpack(resolver.merge()));
             }
         } catch (RuntimeException e) {
-            error = "이미지 업로드 실패: " + e.getMessage();
+            error = "이미지 업로드에 실패했습니다. 다시 시도해 주세요. (원인: " + e.getMessage() + ")";
             receiving.clear();
             completed.clear();
         }

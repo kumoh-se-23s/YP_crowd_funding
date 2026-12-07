@@ -3,12 +3,13 @@ package ypfunding.client.view;
 import ypfunding.client.network.ClientNetworkConnector;
 import ypfunding.client.session.ClientSession;
 import ypfunding.client.util.ConsoleIO;
+import ypfunding.client.util.ReplyPrinter;
+import ypfunding.client.util.TextTable;
 import ypfunding.common.constant.DomainRules;
 import ypfunding.common.dto.FundQueryDTO;
 import ypfunding.common.dto.ProjectQueryDTO;
 import ypfunding.common.protocol.packets.Packet;
 import ypfunding.common.protocol.packets.request.RequestFundCancelPacket;
-import ypfunding.common.protocol.packets.request.RequestLogoutPacket;
 import ypfunding.common.protocol.packets.request.RequestMyFundsPacket;
 import ypfunding.common.protocol.packets.request.RequestProjectFilterPacket;
 import ypfunding.common.protocol.packets.request.RequestProjectListPacket;
@@ -18,7 +19,6 @@ import ypfunding.common.protocol.packets.response.ResponseMyFundsPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectFilterPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectListPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectSearchPacket;
-import ypfunding.common.protocol.packets.result.ResultFailedPacket;
 import ypfunding.common.protocol.packets.result.ResultSuccessPacket;
 import ypfunding.common.type.Category;
 import ypfunding.common.type.ProjectFundingStatus;
@@ -30,20 +30,17 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 
 /**
  * 서포터 메인 메뉴 화면 (D 담당)
- * - [평가표 11] 전체 프로젝트 보기
- * - [평가표 12·13] 프로젝트 검색·필터 및 정렬
- * - [평가표 15·17] 내 후원 내역 조회 및 진행 중 후원 취소
- * - [평가표 18] 마감·성공 프로젝트 리뷰 및 별점 등록
- * - [평가표 10] 개인정보 수정은 AuthCliView에 맡긴다
+ * - 전체 프로젝트 보기
+ * - 프로젝트 검색·필터 및 정렬
+ * - 마이페이지: 내 후원 내역 조회 및 진행 중 후원 취소 / 마감·성공 프로젝트 리뷰 및 별점 등록 / 개인정보 수정
  */
 public class SupporterCliView {
-
-    private static final String TIMEOUT_MESSAGE = "서버 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.";
 
     private final ClientNetworkConnector connector;
     private final AuthCliView authCliView;
@@ -60,29 +57,48 @@ public class SupporterCliView {
     // 서포터 메인 메뉴. 로그아웃할 때까지 반복
     public void showMainMenu() {
         while (ClientSession.isLoggedIn()) {
-            System.out.println();
+            ConsoleIO.clearScreen();
             ConsoleIO.printDoubleLine();
             System.out.printf(" [서포터 메인 메뉴] 로그인: %s (%s)%n",
                     ClientSession.getUserDto().getName(),
-                    ClientSession.getUserType().name());
+                    ClientSession.getUserType().getDisplayName());
             ConsoleIO.printDoubleLine();
             System.out.println(" 1. 전체 프로젝트 보기 (기본 목록)");
             System.out.println(" 2. 프로젝트 검색·필터 및 정렬 (키워드/카테고리/진행·마감)");
-            System.out.println(" 3. 마이페이지 - 내 후원 내역 조회 및 후원 취소");
-            System.out.println(" 4. 마이페이지 - 마감 성공 프로젝트 리뷰 및 별점 등록");
-            System.out.println(" 5. 마이페이지 - 개인정보 및 비밀번호 수정");
+            System.out.println(" 3. 마이페이지");
             System.out.println(" 0. 로그아웃");
             ConsoleIO.printSingleLine();
 
-            int choice = ConsoleIO.readIntInRange("선택 > ", 0, 5);
+            int choice = ConsoleIO.readIntInRange("선택 > ", 0, 3);
             switch (choice) {
                 case 1 -> showAllProjects();
                 case 2 -> searchProjects();
-                case 3 -> showMyFunds();
-                case 4 -> writeReview();
-                case 5 -> authCliView.showProfileUpdateMenu();
+                case 3 -> showMyPage();
                 case 0 -> {
-                    logout();
+                    authCliView.logout();
+                    return;
+                }
+            }
+        }
+    }
+
+    // 마이페이지 하위 메뉴
+    private void showMyPage() {
+        while (true) {
+            ConsoleIO.clearScreen();
+            ConsoleIO.printTitle("마이페이지");
+            System.out.println(" 1. 내 후원 내역 조회 및 후원 취소");
+            System.out.println(" 2. 마감 성공 프로젝트 리뷰 및 별점 등록");
+            System.out.println(" 3. 개인정보 및 비밀번호 수정");
+            System.out.println(" 0. 뒤로가기");
+            ConsoleIO.printSingleLine();
+
+            int choice = ConsoleIO.readIntInRange("선택 > ", 0, 3);
+            switch (choice) {
+                case 1 -> showMyFunds();
+                case 2 -> writeReview();
+                case 3 -> authCliView.showProfileUpdateMenu();
+                case 0 -> {
                     return;
                 }
             }
@@ -90,14 +106,14 @@ public class SupporterCliView {
     }
 
     // =========================================================================
-    // 1. 전체 프로젝트 보기 (평가표 11)
+    // 1. 전체 프로젝트 보기
     // =========================================================================
 
     private void showAllProjects() {
         while (true) {
             Packet reply = send(new RequestProjectListPacket());
             if (!(reply instanceof ResponseProjectListPacket response)) {
-                printFailure(reply);
+                ReplyPrinter.printFailure(reply);
                 return;
             }
             List<ProjectQueryDTO> projects = nullToEmpty(response.getProjects());
@@ -110,16 +126,17 @@ public class SupporterCliView {
     }
 
     // =========================================================================
-    // 2. 프로젝트 검색·필터 및 정렬 (평가표 12, 13)
+    // 2. 프로젝트 검색·필터 및 정렬
     // =========================================================================
 
     // 명세서: 0x07 프로젝트명 검색(진행 중만)과 0x08 카테고리·진행 상태 조회가 서로 다른 기능이라 하위 메뉴로 나눈다
     private void searchProjects() {
-        System.out.println();
-        System.out.println("---------------- [프로젝트 검색·필터] ----------------");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("프로젝트 검색·필터");
         System.out.println(" 1. 프로젝트명으로 검색 (진행 중인 프로젝트)");
         System.out.println(" 2. 카테고리·진행 상태로 보기");
         System.out.println(" 0. 뒤로가기");
+        ConsoleIO.printSingleLine();
         int choice = ConsoleIO.readIntInRange("선택 > ", 0, 2);
         switch (choice) {
             case 1 -> searchByName();
@@ -131,7 +148,7 @@ public class SupporterCliView {
 
     // 0x07 PROJECT_SEARCH: 진행 중인 프로젝트를 이름으로 찾는다
     private void searchByName() {
-        String keyword = ConsoleIO.readLine("• 프로젝트명 (전체는 엔터) : ");
+        String keyword = ConsoleIO.readLine("· 프로젝트명 (전체는 엔터) : ");
         SupporterSortType sortType = selectSortType();
         boolean ascending = selectAscending(sortType);
 
@@ -146,7 +163,7 @@ public class SupporterCliView {
         while (true) {
             Packet reply = send(request);
             if (!(reply instanceof ResponseProjectSearchPacket response)) {
-                printFailure(reply);
+                ReplyPrinter.printFailure(reply);
                 return;
             }
             List<ProjectQueryDTO> projects = nullToEmpty(response.getProjects());
@@ -157,7 +174,7 @@ public class SupporterCliView {
         }
     }
 
-    // 0x08 PROJECT_FILTER: 카테고리와 진행 상태(진행 중 / 마감)로 거른다
+    // 0x08 PROJECT_FILTER: 카테고리와 진행 상태(전체 / 진행 중 / 마감)로 거른다
     private void filterByCategory() {
         Category category = selectCategoryOrAll();
         ProgressFilter progress = selectProgress();
@@ -166,7 +183,7 @@ public class SupporterCliView {
 
         RequestProjectFilterPacket request = new RequestProjectFilterPacket();
         request.setCategory(category);                 // null = 전체 카테고리
-        request.setOngoing(progress.ongoing);          // true = 진행 중, false = 마감
+        request.setOngoing(progress.ongoing);          // true = 진행 중, false = 마감, null = 전체
         request.setSortType(sortType);
         request.setAscending(ascending);
 
@@ -177,7 +194,7 @@ public class SupporterCliView {
         while (true) {
             Packet reply = send(request);
             if (!(reply instanceof ResponseProjectFilterPacket response)) {
-                printFailure(reply);
+                ReplyPrinter.printFailure(reply);
                 return;
             }
             List<ProjectQueryDTO> projects = nullToEmpty(response.getProjects());
@@ -193,7 +210,7 @@ public class SupporterCliView {
         if (sortType == SupporterSortType.LATEST) {
             return false;
         }
-        return ConsoleIO.readIntInRange("• 정렬 방향 (1: 내림차순, 2: 오름차순) : ", 1, 2) == 2;
+        return ConsoleIO.readIntInRange("· 정렬 방향 (1: 내림차순, 2: 오름차순) : ", 1, 2) == 2;
     }
 
     private static String sortText(SupporterSortType sortType, boolean ascending) {
@@ -203,44 +220,42 @@ public class SupporterCliView {
 
     private Category selectCategoryOrAll() {
         Category[] categories = Category.values();
-        System.out.println("• 카테고리 목록 :");
-        for (int i = 0; i < categories.length; i++) {
-            System.out.printf(" [%d] %-8s", i + 1, categories[i].getDisplayName());
-            if ((i + 1) % 6 == 0 || i == categories.length - 1) {
-                System.out.println();
-            }
-        }
+        ConsoleIO.printCategories();
         int choice = ConsoleIO.readIntInRange(
-                "• 카테고리 번호 (0: 전체, 1~" + categories.length + ") : ", 0, categories.length);
+                "· 카테고리 번호 (0: 전체, 1~" + categories.length + ") : ", 0, categories.length);
         return choice == 0 ? null : categories[choice - 1];
     }
 
     private ProgressFilter selectProgress() {
-        // 서버가 진행 중(filterActiveProjects)과 마감(filterEndedProjects)을 따로 조회하므로 '전체'는 두지 않는다
-        int choice = ConsoleIO.readIntInRange("• 진행 상태 (1: 진행 중, 2: 마감) : ", 1, 2);
-        return choice == 1 ? ProgressFilter.ONGOING : ProgressFilter.ENDED;
+        int choice = ConsoleIO.readIntInRange("· 진행 상태 (0: 전체, 1: 진행 중, 2: 마감) : ", 0, 2);
+        return switch (choice) {
+            case 1 -> ProgressFilter.ONGOING;
+            case 2 -> ProgressFilter.ENDED;
+            default -> ProgressFilter.ALL;
+        };
     }
 
     private SupporterSortType selectSortType() {
         // 좋아요순은 서버 조회 결과에 좋아요 수가 없어 아직 제공하지 않는다
         int choice = ConsoleIO.readIntInRange(
-                "• 정렬 기준 (0: 최신순, 1: 모집금액순, 2: 마감임박순) : ", 0, 2);
+                "· 정렬 기준 (1: 최신순, 2: 모집금액순, 3: 마감임박순) : ", 1, 3);
         return switch (choice) {
-            case 1 -> SupporterSortType.AMOUNT;
-            case 2 -> SupporterSortType.ENDSOON;
+            case 2 -> SupporterSortType.AMOUNT;
+            case 3 -> SupporterSortType.ENDSOON;
             default -> SupporterSortType.LATEST;
         };
     }
 
-    // 진행 상태 필터: 서버에는 ongoing 값(true/false)으로 보낸다
+    // 진행 상태 필터: 서버에는 ongoing 값(true / false / null=전체)으로 보낸다
     private enum ProgressFilter {
+        ALL(null, "전체"),
         ONGOING(true, "진행 중"),
         ENDED(false, "마감");
 
-        private final boolean ongoing;
+        private final Boolean ongoing;
         private final String label;
 
-        ProgressFilter(boolean ongoing, String label) {
+        ProgressFilter(Boolean ongoing, String label) {
             this.ongoing = ongoing;
             this.label = label;
         }
@@ -251,42 +266,47 @@ public class SupporterCliView {
     // =========================================================================
 
     private void printProjectTable(String title, List<ProjectQueryDTO> projects) {
-        System.out.println();
-        System.out.println("================ [" + title + "] ================");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle(title);
         if (projects.isEmpty()) {
-            System.out.println("=> 조건에 맞는 프로젝트가 없습니다.");
+            System.out.println(" 조건에 맞는 프로젝트가 없습니다.");
+            ConsoleIO.printDoubleLine();
             return;
         }
         // 번호 칸은 화면용 목록 번호(1부터). 실제 프로젝트 번호(projectId)는 openDetail 안에서만 연결한다
-        System.out.println(" No | 제목 | 카테고리 | 상태 | 모집금액 | 달성률 | 마감");
-        ConsoleIO.printSingleLine();
+        TextTable table = new TextTable("번호", "제목", "카테고리", "상태", "목표 금액", "모집 금액", "달성률", "마감")
+                .alignRight(0, 4, 5, 6);
         LocalDateTime now = DateTimeUtil.now();
         for (int i = 0; i < projects.size(); i++) {
             ProjectQueryDTO p = projects.get(i);
-            System.out.printf(" %-2d | %s | %s | %s | %s | %.1f%% | %s%n",
-                    i + 1,
+            table.addRow(i + 1,
                     p.getTitle(),
                     p.getCategoryName() != null ? p.getCategoryName().getDisplayName() : "-",
                     statusText(p.getProjectFundingStatus()),
+                    "목표 " + ConsoleIO.formatWon(p.getGoal()),
                     ConsoleIO.formatWon(p.getSoldPrice()),
-                    progressPercent(p.getFundProgress()),
+                    percentText(p.getFundProgress()),
                     deadlineText(p.getProjectFundingStatus(), p.getEndDate(), now));
-            // 좋아요 수는 프로젝트 조회 결과(ProjectQueryDTO)에 아직 없어 표시하지 않는다
         }
+        table.print();
         ConsoleIO.printDoubleLine();
     }
 
     /**
-     * 목록 번호(No)를 받아 상세 화면을 연다. 화면 번호 → 실제 프로젝트 번호(projectId)는 여기서만 바꾼다.
+     * 목록 번호를 받아 상세 화면을 연다. 화면 번호 → 실제 프로젝트 번호(projectId)는 여기서만 바꾼다.
+     * 목록이 비어 있으면 엔터를 받은 뒤 돌아간다.
      *
      * @return 상세를 보고 돌아왔으면 true(목록을 다시 보여줌), 0(뒤로가기)이면 false
      */
     private boolean openDetail(List<ProjectQueryDTO> projects) {
         if (projects.isEmpty()) {
+            ConsoleIO.waitEnter();
             return false;
         }
         int no = ConsoleIO.readIntInRange(
-                String.format("상세 보기할 프로젝트 No 입력 (1 ~ %d, 0: 뒤로가기) > ", projects.size()), 0, projects.size());
+                String.format("상세 보기할 프로젝트 번호 입력 (1 ~ %d, 0: 뒤로가기) > ", projects.size()),
+                0, projects.size(),
+                String.format("목록의 번호(1 ~ %d)만 선택할 수 있습니다.", projects.size()));
         if (no == 0) {
             return false;
         }
@@ -294,9 +314,9 @@ public class SupporterCliView {
         return true;
     }
 
-    // fundProgress는 서버에서 비율(모금액 / 목표금액)로 온다 → 화면에는 %로 표시
-    private static double progressPercent(Double percent) {
-        return percent == null ? 0.0 : percent;
+    // fundProgress는 서버에서 % 값으로 온다
+    private static String percentText(Double percent) {
+        return String.format(Locale.ROOT, "%.1f%%", percent == null ? 0.0 : percent);
     }
 
     private static String statusText(ProjectFundingStatus status) {
@@ -320,7 +340,7 @@ public class SupporterCliView {
     }
 
     // =========================================================================
-    // 3. 내 후원 내역 조회 (평가표 17) 및 후원 취소 (평가표 15)
+    // 마이페이지 1. 내 후원 내역 조회 및 후원 취소
     // =========================================================================
 
     private void showMyFunds() {
@@ -331,6 +351,7 @@ public class SupporterCliView {
             }
             printFundTable(funds);
             if (funds.isEmpty()) {
+                ConsoleIO.waitEnter();
                 return;
             }
 
@@ -351,39 +372,38 @@ public class SupporterCliView {
         if (reply instanceof ResponseMyFundsPacket response) {
             return nullToEmpty(response.getFunds());
         }
-        printFailure(reply);
+        ReplyPrinter.printFailure(reply);
         return null;
     }
 
     private void printFundTable(List<FundQueryDTO> funds) {
-        System.out.println();
-        System.out.println("================ [내 후원 내역] ================");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("내 후원 내역");
         if (funds.isEmpty()) {
-            System.out.println("=> 후원 내역이 없습니다.");
+            System.out.println(" 후원 내역이 없습니다.");
+            ConsoleIO.printDoubleLine();
             return;
         }
-        System.out.println(" No | 프로젝트 | 리워드 | 수량 | 금액 | 날짜 | 상태 | 리뷰");
-        ConsoleIO.printSingleLine();
+        TextTable table = new TextTable("번호", "프로젝트", "리워드", "수량", "금액", "후원일", "상태", "리뷰", "취소 사유")
+                .alignRight(0, 3, 4);
         for (int i = 0; i < funds.size(); i++) {
             FundQueryDTO f = funds.get(i);
-            System.out.printf(" %-2d | %s | %s | %d | %s | %s | %s | %s%n",
-                    i + 1,
+            table.addRow(i + 1,
                     f.getProjectTitle(),
                     f.getRewardName(),
-                    f.getQuantity() != null ? f.getQuantity() : 0L,
+                    (f.getQuantity() != null ? f.getQuantity() : 0L) + "개",
                     ConsoleIO.formatWon(f.getAmount()),
                     DateTimeUtil.formatDate(f.getDate()),
                     fundStatusText(f),
-                    reviewText(f));
-            if (f.isCanceled() && f.getCancelReason() != null) {
-                System.out.println("     └ 취소 사유: " + f.getCancelReason());
-            }
+                    reviewText(f),
+                    f.isCanceled() && f.getCancelReason() != null ? f.getCancelReason() : "-");
         }
+        table.print();
         ConsoleIO.printSingleLine();
     }
 
     private void cancelFund(List<FundQueryDTO> funds) {
-        FundQueryDTO target = selectFund(funds, "• 취소할 후원 No 입력 (진행 중인 후원만, 0: 뒤로가기) : ",
+        FundQueryDTO target = selectFund(funds, "· 취소할 후원 번호 입력 (진행 중인 후원만, 0: 뒤로가기) : ",
                 SupporterCliView::isCancelable, "진행 중인 후원만 취소할 수 있습니다.");
         if (target == null) {
             return;
@@ -392,9 +412,9 @@ public class SupporterCliView {
                 target.getProjectTitle(), target.getRewardName(),
                 target.getQuantity(), ConsoleIO.formatWon(target.getAmount()));
 
-        String reason = ConsoleIO.readNonBlankString("• 취소 사유 입력 (필수) : ");
-        if (!ConsoleIO.readYesNo("• 정말 취소하시겠습니까? (y/n) : ")) {
-            System.out.println("=> [취소] 요청을 취소했습니다.");
+        String reason = ConsoleIO.readNonBlankString("· 취소 사유 입력 (필수) : ");
+        if (!ConsoleIO.readYesNo("· 정말 취소하시겠습니까? (y/n) : ")) {
+            ConsoleIO.printlnCancel("요청을 취소했습니다.");
             return;
         }
 
@@ -407,7 +427,7 @@ public class SupporterCliView {
             ConsoleIO.printlnSuccess("후원이 취소되었습니다. 취소 내역에 기록되었습니다.");
             return;
         }
-        printFailure(reply);
+        ReplyPrinter.printFailure(reply);
     }
 
     private static boolean isCancelable(FundQueryDTO f) {
@@ -427,7 +447,7 @@ public class SupporterCliView {
     }
 
     // =========================================================================
-    // 4. 리뷰 및 별점 등록 (평가표 18)
+    // 마이페이지 2. 리뷰 및 별점 등록
     // =========================================================================
 
     private void writeReview() {
@@ -442,34 +462,35 @@ public class SupporterCliView {
             }
         }
 
-        System.out.println();
-        System.out.println("================ [리뷰 작성 가능한 후원] ================");
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("리뷰 작성 가능한 후원");
         if (reviewable.isEmpty()) {
-            System.out.println("=> 리뷰를 작성할 수 있는 후원이 없습니다. (마감·성공 프로젝트의 후원만 작성 가능)");
+            System.out.println(" 리뷰를 작성할 수 있는 후원이 없습니다. (마감·성공 프로젝트의 후원만 작성 가능)");
+            ConsoleIO.printDoubleLine();
+            ConsoleIO.waitEnter();
             return;
         }
-        System.out.println(" No | 프로젝트 | 리워드 | 수량 | 후원일");
-        ConsoleIO.printSingleLine();
+        TextTable table = new TextTable("번호", "프로젝트", "리워드", "수량", "후원일").alignRight(0, 3);
         for (int i = 0; i < reviewable.size(); i++) {
             FundQueryDTO f = reviewable.get(i);
-            System.out.printf(" %-2d | %s | %s | %d | %s%n",
-                    i + 1, f.getProjectTitle(), f.getRewardName(),
-                    f.getQuantity() != null ? f.getQuantity() : 0L,
+            table.addRow(i + 1, f.getProjectTitle(), f.getRewardName(),
+                    (f.getQuantity() != null ? f.getQuantity() : 0L) + "개",
                     DateTimeUtil.formatDate(f.getDate()));
         }
+        table.print();
         ConsoleIO.printDoubleLine();
 
         // 이 목록은 이미 리뷰 가능한 건만 있으므로 조건 검사는 항상 통과
-        FundQueryDTO target = selectFund(reviewable, "• 리뷰를 작성할 No 입력 (0: 뒤로가기) : ",
+        FundQueryDTO target = selectFund(reviewable, "· 리뷰를 작성할 후원 번호 입력 (0: 뒤로가기) : ",
                 f -> true, "");
         if (target == null) {
             return;
         }
 
         int star = ConsoleIO.readIntInRange(
-                String.format("• 별점 입력 (%d~%d) : ", DomainRules.MIN_STAR, DomainRules.MAX_STAR),
+                String.format("· 별점 입력 (%d~%d) : ", DomainRules.MIN_STAR, DomainRules.MAX_STAR),
                 DomainRules.MIN_STAR, DomainRules.MAX_STAR);
-        String content = ConsoleIO.readLine("• 리뷰 내용 (선택, 생략하려면 엔터) : ");
+        String content = ConsoleIO.readLine("· 리뷰 내용 (선택, 생략하려면 엔터) : ");
 
         RequestReviewWritePacket request = new RequestReviewWritePacket();
         request.setFundId(target.getFundId());
@@ -481,7 +502,7 @@ public class SupporterCliView {
             ConsoleIO.printlnSuccess("리뷰가 등록되었습니다. (★" + star + ")");
             return;
         }
-        printFailure(reply);
+        ReplyPrinter.printFailure(reply);
     }
 
     private static boolean isReviewable(FundQueryDTO f) {
@@ -493,14 +514,15 @@ public class SupporterCliView {
     // =========================================================================
 
     /**
-     * 화면용 목록 번호(No)로 후원을 고른다. 실제 후원 번호(fundId)는 화면 안에서만 연결한다.
+     * 화면용 목록 번호로 후원을 고른다. 실제 후원 번호(fundId)는 화면 안에서만 연결한다.
      *
      * @return 고른 후원, 0이면 null
      */
     private FundQueryDTO selectFund(List<FundQueryDTO> funds, String prompt,
                                     Predicate<FundQueryDTO> allowed, String notAllowedMessage) {
         while (true) {
-            int no = ConsoleIO.readIntInRange(prompt, 0, funds.size());
+            int no = ConsoleIO.readIntInRange(prompt, 0, funds.size(),
+                    String.format("목록의 번호(1 ~ %d)만 선택할 수 있습니다.", funds.size()));
             if (no == 0) {
                 return null;
             }
@@ -508,18 +530,8 @@ public class SupporterCliView {
             if (allowed.test(f)) {
                 return f;
             }
-            System.out.println("=> [입력 오류] " + notAllowedMessage);
+            ConsoleIO.printlnError(notAllowedMessage);
         }
-    }
-
-    // 서버에 로그아웃을 알리고 세션을 비운다. 서버 응답이 실패해도 화면은 로그아웃한다
-    private void logout() {
-        Packet reply = send(new RequestLogoutPacket());
-        if (reply != null && !(reply instanceof ResultSuccessPacket)) {
-            printFailure(reply);
-        }
-        ClientSession.logout();
-        System.out.println("=> 로그아웃되었습니다.");
     }
 
     // 요청을 보내고 답을 기다린다. 시간 초과면 null
@@ -528,16 +540,6 @@ public class SupporterCliView {
             return connector.request(request);
         } catch (TimeoutException e) {
             return null;
-        }
-    }
-
-    private static void printFailure(Packet reply) {
-        if (reply == null) {
-            ConsoleIO.printlnError(TIMEOUT_MESSAGE);
-        } else if (reply instanceof ResultFailedPacket failed) {
-            ConsoleIO.printlnError(failed.getReason());
-        } else {
-            ConsoleIO.printlnError("예상하지 못한 응답입니다: " + reply.getClass().getSimpleName());
         }
     }
 

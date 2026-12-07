@@ -80,6 +80,7 @@ public class FundingStatusService extends Service {
         dto.setProject(project);
         dto.setRewards(fundingStatusDAO.findRewardStatuses(conn, project.getProjectId()));
         dto.setSupporters(fundingStatusDAO.findSupporters(conn, project.getProjectId()));
+        fundingStatusDAO.fillMaker(conn, project.getProjectId(), dto);
         return dto;
     }
 }

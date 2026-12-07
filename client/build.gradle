@@ -1,3 +1,10 @@
+// 터미널 실행용: .\gradlew :client:installDist → client\build\install\client\bin\client.bat
+apply plugin: 'application'
+
+application {
+    mainClass = 'ypfunding.client.ClientMain'
+}
+
 dependencies {
     // common 모듈의 DTO, enum, 상수를 사용하므로 implement
     implementation project(':common')

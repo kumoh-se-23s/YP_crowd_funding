@@ -1,5 +1,6 @@
 package ypfunding.server.persistence.dao;
 
+import ypfunding.common.dto.FundingStatusDTO;
 import ypfunding.common.dto.FundingSupporterDTO;
 import ypfunding.common.dto.RewardStatusDTO;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
@@ -19,6 +20,7 @@ import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 import ypfunding.server.persistence.dao.dynamicsql.token.ValueExpressionToken;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -162,5 +164,20 @@ public class FundingStatusDAO {
         dto.setAmount(rs.getLong(Columns.AMOUNT.toString()));
         dto.setDate(rs.getObject(FundsDAO.Columns.DATE.toString(), LocalDateTime.class));
         return dto;
+    }
+
+    public void fillMaker(Connection conn, long projectId, FundingStatusDTO dto) throws SQLException {
+        final String MAKER_SQL = "SELECT u.name, u.login_id FROM projects p "
+                + "JOIN users u ON u.user_id = p.user_id WHERE p.project_id = ?";
+
+        try (PreparedStatement psmt = conn.prepareStatement(MAKER_SQL)) {
+            psmt.setLong(1, projectId);
+            try (ResultSet rs = psmt.executeQuery()) {
+                if (rs.next()) {
+                    dto.setMakerName(rs.getString("name"));
+                    dto.setMakerLoginId(rs.getString("login_id"));
+                }
+            }
+        }
     }
 }

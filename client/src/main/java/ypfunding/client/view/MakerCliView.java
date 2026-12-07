@@ -3,6 +3,8 @@ package ypfunding.client.view;
 import ypfunding.client.network.ClientNetworkConnector;
 import ypfunding.client.session.ClientSession;
 import ypfunding.client.util.ConsoleIO;
+import ypfunding.client.util.ReplyPrinter;
+import ypfunding.client.util.TextTable;
 import ypfunding.common.constant.DomainRules;
 import ypfunding.common.constant.NetworkConstants;
 import ypfunding.common.dto.*;
@@ -17,26 +19,26 @@ import ypfunding.common.protocol.packets.request.RequestProjectResubmitPacket;
 import ypfunding.common.protocol.packets.response.ResponseFundingStatusPacket;
 import ypfunding.common.protocol.packets.response.ResponseMyProjectsPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectDetailPacket;
-import ypfunding.common.protocol.packets.result.ResultFailedPacket;
 import ypfunding.common.protocol.packets.result.ResultSuccessPacket;
 import ypfunding.common.type.ApprovalStatus;
 import ypfunding.common.type.Category;
 import ypfunding.common.util.DateTimeUtil;
 import ypfunding.common.util.FileUtil;
+import ypfunding.common.util.GoalUtil;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
 /**
  * - [1·2] 프로젝트 기본 정보 + 단일 카테고리 + 리워드(최소 2개) 및 대표 이미지 등록 신청 (0x11)
- * - [3] 반려된(REJECTED) 프로젝트 거절 사유 확인 및 수정·재신청 (0x12)
+ * - [3] 반려된 프로젝트 거절 사유 확인 및 수정·재신청 (0x12)
  * - [4] 프로젝트별 펀딩 현황 보기: 총 금액, 리워드별 신청/남은 수량, 서포터·배송지 (0x16)
  * - [5·14-상세] 프로젝트 상세 보기 및 최신순 리뷰 / 이미지 다운로드 연결 (ProjectDetailCliView)
  */
@@ -60,11 +62,11 @@ public class MakerCliView {
      */
     public void showMainMenu() {
         while (ClientSession.isLoggedIn()) {
-            System.out.println();
+            ConsoleIO.clearScreen();
             ConsoleIO.printDoubleLine();
             System.out.printf(" [메이커 메인 메뉴] 로그인: %s (%s)%n",
                     ClientSession.getUserDto().getName(),
-                    ClientSession.getUserType().name());
+                    ClientSession.getUserType().getDisplayName());
             ConsoleIO.printDoubleLine();
             System.out.println(" 1. 프로젝트 등록 신청 (기본 정보 + 카테고리 1개 + 리워드/대표이미지)");
             System.out.println(" 2. 내 프로젝트 목록 및 관리 (상세 보기 / 펀딩 현황 / 반려 수정·재신청)");
@@ -90,7 +92,8 @@ public class MakerCliView {
     // =========================================================================
 
     private void handleRegisterProject() {
-        System.out.println();
+        ConsoleIO.clearScreen();
+        ConsoleIO.printTitle("프로젝트 등록 신청");
         System.out.println("---------------- [1. 프로젝트 기본 정보 등록] ----------------");
         ProjectDTO projectDTO = promptProjectBasicInfo();
 
@@ -99,10 +102,11 @@ public class MakerCliView {
         List<RewardDTO> rewards = new ArrayList<>();
         Map<Integer, ImageDTO> rewardImagesByIndex = new HashMap<>();
         promptRewardsAndImages(rewards, rewardImagesByIndex);
+        adjustGoalIfUnreachable(projectDTO, rewards);
 
         ConsoleIO.printSingleLine();
-        if (!ConsoleIO.readYesNo("• 위 내용으로 프로젝트 등록을 신청하시겠습니까? (y/n) : ")) {
-            System.out.println("=> [취소] 요청을 취소했습니다.");
+        if (!ConsoleIO.readYesNo("· 위 내용으로 프로젝트 등록을 신청하시겠습니까? (y/n) : ")) {
+            ConsoleIO.printlnCancel("요청을 취소했습니다.");
             return;
         }
 
@@ -111,15 +115,32 @@ public class MakerCliView {
         request.setRewards(rewards);
 
         uploadRewardImages(rewardImagesByIndex);   // 이미지 조각을 먼저 보내고, 등록 요청은 그 뒤에
-        sendResultRequest(request, "프로젝트 등록 신청이 완료되었습니다! (상태: PENDING)", timeoutFor(rewardImagesByIndex));
+        sendResultRequest(request, "프로젝트 등록 신청이 완료되었습니다! (상태: 승인 대기)", timeoutFor(rewardImagesByIndex));
+    }
+
+    /**
+     * 수량 제한 리워드만 있을 때, 리워드를 모두 팔아도 목표 금액에 못 미치면 목표 금액을 다시 입력받는다.
+     * (무제한 리워드가 하나라도 있으면 상한이 없으므로 그대로 둔다)
+     */
+    private void adjustGoalIfUnreachable(ProjectDTO projectDTO, List<RewardDTO> rewards) {
+        Long max = GoalUtil.maxReachableAmount(rewards);
+        if (max == null || projectDTO.getGoal() <= max) {
+            return;
+        }
+        System.out.println();
+        ConsoleIO.printlnError(String.format(Locale.KOREA,
+                "목표 금액(%,d원)이 리워드를 모두 판매했을 때의 금액(%,d원)보다 큽니다.", projectDTO.getGoal(), max));
+        long goal = ConsoleIO.readLongInRange(
+                String.format(Locale.KOREA, "· 목표 금액 다시 입력 (1 ~ %,d원) : ", max), 1L, max);
+        projectDTO.setGoal(goal);
     }
 
     private ProjectDTO promptProjectBasicInfo() {
-        String title = ConsoleIO.readNonBlankString("• 프로젝트 제목 (최대 " + DomainRules.MAX_PROJECT_TITLE_LENGTH + "자) : ");
-        String description = ConsoleIO.readNonBlankString("• 프로젝트 설명 : ");
+        String title = ConsoleIO.readNonBlankString("· 프로젝트 제목 (최대 " + DomainRules.MAX_PROJECT_TITLE_LENGTH + "자) : ");
+        String description = ConsoleIO.readNonBlankString("· 프로젝트 설명 : ");
         Category category = ConsoleIO.selectSingleCategory();
-        long goal = ConsoleIO.readLongMin("• 목표 금액 (원) : ", 1L);
-        int duration = ConsoleIO.readIntInRange("• 펀딩 기간 (일) : ", 1, 3650);
+        long goal = ConsoleIO.readLongMin("· 목표 금액 (원) : ", 1L);
+        int duration = ConsoleIO.readIntInRange("· 펀딩 기간 (일) : ", 1, 3650);
 
         ProjectDTO dto = new ProjectDTO();
         dto.setTitle(title);
@@ -134,10 +155,10 @@ public class MakerCliView {
         int index = 0;
         while (true) {
             System.out.printf("%n[리워드 #%d]%n", index + 1);
-            String name = ConsoleIO.readNonBlankString("• 리워드 이름 : ");
-            long price = ConsoleIO.readLongMin("• 리워드 가격 (원) : ", 1L);
-            String description = ConsoleIO.readNonBlankString("• 리워드 설명 : ");
-            long stock = ConsoleIO.readLongMin("• 제공 수량 (0 입력 시 무제한) : ", 0L);
+            String name = ConsoleIO.readNonBlankString("· 리워드 이름 : ");
+            long price = ConsoleIO.readLongMin("· 리워드 가격 (원) : ", 1L);
+            String description = ConsoleIO.readNonBlankString("· 리워드 설명 : ");
+            long stock = ConsoleIO.readLongMin("· 제공 수량 (0 입력 시 무제한) : ", 0L);
 
             RewardDTO rewardDTO = new RewardDTO();
             rewardDTO.setName(name);
@@ -146,7 +167,7 @@ public class MakerCliView {
             rewardDTO.setStock(stock);
             rewards.add(rewardDTO);
 
-            if (ConsoleIO.readYesNo("• 대표 이미지를 함께 등록하시겠습니까? (y/n) : ")) {
+            if (ConsoleIO.readYesNo("· 대표 이미지를 함께 등록하시겠습니까? (y/n) : ")) {
                 ImageDTO imageDTO = promptValidImageFile();
                 if (imageDTO != null) {
                     rewardImagesByIndex.put(index, imageDTO);
@@ -155,7 +176,7 @@ public class MakerCliView {
 
             index++;
             if (index >= DomainRules.MIN_REWARDS_PER_PROJECT) {
-                if (!ConsoleIO.readYesNo("%n• 리워드를 더 추가하시겠습니까? (y/n) : ".formatted())) {
+                if (!ConsoleIO.readYesNo("%n· 리워드를 더 추가하시겠습니까? (y/n) : ".formatted())) {
                     break;
                 }
             }
@@ -164,7 +185,7 @@ public class MakerCliView {
 
     private ImageDTO promptValidImageFile() {
         while (true) {
-            Path filePath = ConsoleIO.readPath("• 원본 이미지 로컬 파일 경로 입력 (취소하려면 엔터) : ", true);
+            Path filePath = ConsoleIO.readPath("· 원본 이미지 로컬 파일 경로 입력 (취소하려면 엔터) : ", true);
             if (filePath == null) {
                 System.out.println(" -> 이미지 첨부를 건너뜁니다.");
                 return null;
@@ -194,7 +215,7 @@ public class MakerCliView {
                         imageDTO.getName(), imageDTO.getType(), imageDTO.getImageData().length);
                 return imageDTO;
             } catch (IOException e) {
-                ConsoleIO.printlnError("이미지 파일을 읽는 중 오류가 발생했습니다: " + e.getMessage());
+                ReplyPrinter.printError("이미지 파일을 읽는", e);
             }
         }
     }
@@ -210,69 +231,59 @@ public class MakerCliView {
                 return;
             }
 
-            System.out.println();
-            ConsoleIO.printDoubleLine();
-            System.out.println(" [내 프로젝트 목록]");
-            ConsoleIO.printSingleLine();
-            System.out.println(" 번호 | 제목 | 카테고리 | 목표금액 | 승인상태 | 진행상태 | 달성률");
-            ConsoleIO.printSingleLine();
-
+            ConsoleIO.clearScreen();
+            ConsoleIO.printTitle("내 프로젝트 목록");
             if (myProjects.isEmpty()) {
                 System.out.println(" 등록한 프로젝트가 없습니다.");
                 ConsoleIO.printDoubleLine();
+                ConsoleIO.waitEnter();
                 return;
             }
 
-            for (ProjectQueryDTO projectQueryDTO : myProjects) {
+            TextTable table = new TextTable("번호", "ID", "제목", "카테고리", "목표 금액", "승인 상태", "진행 상태", "달성률")
+                    .alignRight(0, 1, 4, 7);
+            for (int i = 0; i < myProjects.size(); i++) {
+                ProjectQueryDTO projectQueryDTO = myProjects.get(i);
                 Category cat = projectQueryDTO.getCategoryName();
-                String catName = (cat != null) ? cat.getDisplayName() : "-";
                 boolean approved = projectQueryDTO.getApprovalStatus() == ApprovalStatus.APPROVED;
                 String fundingState = (approved && projectQueryDTO.getProjectFundingStatus() != null)
-                        ? projectQueryDTO.getProjectFundingStatus().name()
+                        ? projectQueryDTO.getProjectFundingStatus().getDisplayName()
                         : "-";
                 String progressText = (approved && projectQueryDTO.getFundProgress() != null)
                         ? String.format("%.1f%%", projectQueryDTO.getFundProgress())
                         : "-";
-
-                System.out.printf(" #%d | %s | %s | %s | %s | %s | %s%n",
-                        projectQueryDTO.getProjectId(),
+                table.addRow(i + 1,
+                        "#" + projectQueryDTO.getProjectId(),
                         projectQueryDTO.getTitle(),
-                        catName,
+                        cat != null ? cat.getDisplayName() : "-",
                         ConsoleIO.formatWon(projectQueryDTO.getGoal()),
-                        projectQueryDTO.getApprovalStatus().name(),
+                        projectQueryDTO.getApprovalStatus().getDisplayName(),
                         fundingState,
                         progressText);
             }
+            table.print();
             ConsoleIO.printDoubleLine();
 
-            long selectedId = ConsoleIO.readLong("관리할 프로젝트 번호 입력 (0: 뒤로가기) > ");
-            if (selectedId == 0L) {
+            int no = ConsoleIO.readIntInRange(
+                    String.format("관리할 프로젝트 번호 입력 (1 ~ %d, 0: 뒤로가기) > ", myProjects.size()),
+                    0, myProjects.size(),
+                    String.format("내 프로젝트 목록의 번호(1 ~ %d)만 선택할 수 있습니다.", myProjects.size()));
+            if (no == 0) {
                 return;
             }
-
-            ProjectQueryDTO selectedProject = myProjects.stream()
-                    .filter(p -> p.getProjectId() != null && p.getProjectId() == selectedId)
-                    .findFirst()
-                    .orElse(null);
-
-            if (selectedProject == null) {
-                ConsoleIO.printlnError("본인이 등록한 프로젝트 번호만 선택할 수 있습니다.");
-                continue;
-            }
-
-            showSingleProjectManageSubMenu(selectedProject);
+            showSingleProjectManageSubMenu(myProjects.get(no - 1));
         }
     }
 
     private void showSingleProjectManageSubMenu(ProjectQueryDTO selectedProject) {
         long projectId = selectedProject.getProjectId();
         while (true) {
-            System.out.println();
+            ConsoleIO.clearScreen();
             System.out.printf("---------------- [프로젝트 #%d (%s) 관리 메뉴] ----------------%n",
                     projectId, selectedProject.getTitle());
             System.out.println(" 1. 프로젝트 상세 보기 및 리뷰(최신순)/이미지 다운로드");
             System.out.println(" 2. 프로젝트별 펀딩 현황 (총금액, 리워드 신청/남은 수량, 서포터·배송지)");
-            System.out.println(" 3. 반려(REJECTED) 프로젝트 사유 확인 및 수정·재신청");
+            System.out.println(" 3. 반려 사유 확인 및 수정·재신청");
             System.out.println(" 0. 내 프로젝트 목록으로 돌아가기");
             ConsoleIO.printSingleLine();
 
@@ -282,7 +293,7 @@ public class MakerCliView {
                 case 2 -> handleShowFundingStatus(projectId);
                 case 3 -> {
                     if (handleResubmitRejectedProject(selectedProject)) {
-                        return; // 재신청 성공 시 목록으로 복귀하여 변경된 상태(PENDING) 확인
+                        return; // 재신청 성공 시 목록으로 복귀하여 변경된 상태(승인 대기) 확인
                     }
                 }
                 case 0 -> {
@@ -303,16 +314,16 @@ public class MakerCliView {
         }
         ProjectQueryDTO projectQueryDTO = status.getProject();
 
-        System.out.println();
+        ConsoleIO.clearScreen();
         ConsoleIO.printDoubleLine();
         System.out.printf(" [프로젝트별 펀딩 현황] #%d %s%n", projectQueryDTO.getProjectId(), projectQueryDTO.getTitle());
         ConsoleIO.printDoubleLine();
-        System.out.printf("• 승인 상태 : %s | 진행 상태 : %s%n",
-                projectQueryDTO.getApprovalStatus().name(),
+        System.out.printf("· 승인 상태 : %s | 진행 상태 : %s%n",
+                projectQueryDTO.getApprovalStatus().getDisplayName(),
                 projectQueryDTO.getApprovalStatus() == ApprovalStatus.APPROVED && projectQueryDTO.getProjectFundingStatus() != null
-                        ? projectQueryDTO.getProjectFundingStatus().name()
+                        ? projectQueryDTO.getProjectFundingStatus().getDisplayName()
                         : "-");
-        System.out.printf("• 총 펀딩 금액 : %s / 목표 금액 : %s (달성률: %.1f%%, 참여 서포터: %d명)%n",
+        System.out.printf("· 총 펀딩 금액 : %s / 목표 금액 : %s (달성률: %.1f%%, 참여 서포터: %d명)%n",
                 ConsoleIO.formatWon(projectQueryDTO.getSoldPrice()),
                 ConsoleIO.formatWon(projectQueryDTO.getGoal()),
                 projectQueryDTO.getFundProgress() != null ? projectQueryDTO.getFundProgress() : 0.0,
@@ -320,45 +331,46 @@ public class MakerCliView {
 
         System.out.println();
         System.out.println("---------------- [리워드별 신청 / 남은 수량] ----------------");
-        System.out.println(" 리워드ID | 리워드명 | 단가 | 제공수량 | 신청수량(SUM) | 남은수량");
-        ConsoleIO.printSingleLine();
         List<RewardStatusDTO> rewards = status.getRewards();
         if (rewards == null || rewards.isEmpty()) {
             System.out.println(" 등록된 리워드가 없습니다.");
         } else {
-            for (RewardStatusDTO r : rewards) {
-                String initialStock = r.isUnlimited() ? "무제한" : r.getStock() + "개";
-                String remainingStock = r.isUnlimited() ? "무제한" : r.getRemainingQuantity() + "개";
-                System.out.printf(" #%d | %s | %s | %s | %d개 | %s%n",
-                        r.getRewardId(),
+            TextTable table = new TextTable("번호", "리워드명", "단가", "제공수량", "신청수량", "남은수량")
+                    .alignRight(0, 2, 3, 4, 5);
+            for (int i = 0; i < rewards.size(); i++) {
+                RewardStatusDTO r = rewards.get(i);
+                table.addRow(i + 1,
                         r.getName(),
                         ConsoleIO.formatWon(r.getPrice()),
-                        initialStock,
-                        r.getAppliedQuantity() != null ? r.getAppliedQuantity() : 0L,
-                        remainingStock);
+                        r.isUnlimited() ? "무제한" : r.getStock() + "개",
+                        (r.getAppliedQuantity() != null ? r.getAppliedQuantity() : 0L) + "개",
+                        r.isUnlimited() ? "무제한" : r.getRemainingQuantity() + "개");
             }
+            table.print();
         }
 
         System.out.println();
         System.out.println("---------------- [후원 서포터 및 배송지 목록] ----------------");
-        System.out.println(" 후원ID | 서포터 이름 | 배송지(주소) | 선택 리워드 | 수량 | 후원금액 | 후원일시");
-        ConsoleIO.printSingleLine();
         List<FundingSupporterDTO> supporters = status.getSupporters();
         if (supporters == null || supporters.isEmpty()) {
             System.out.println(" 아직 참여한 서포터가 없습니다.");
         } else {
-            for (FundingSupporterDTO s : supporters) {
-                System.out.printf(" #%d | %s | %s | %s | %d개 | %s | %s%n",
-                        s.getFundId(),
+            TextTable table = new TextTable("번호", "서포터 이름", "배송지(주소)", "선택 리워드", "수량", "후원금액", "후원일시")
+                    .alignRight(0, 4, 5);
+            for (int i = 0; i < supporters.size(); i++) {
+                FundingSupporterDTO s = supporters.get(i);
+                table.addRow(i + 1,
                         s.getName(),
                         s.getAddress(),
                         s.getRewardName(),
-                        s.getQuantity(),
+                        s.getQuantity() + "개",
                         ConsoleIO.formatWon(s.getAmount()),
                         DateTimeUtil.formatDateTime(s.getDate()));
             }
+            table.print();
         }
         ConsoleIO.printDoubleLine();
+        ConsoleIO.waitEnter();
     }
 
     // =========================================================================
@@ -368,45 +380,46 @@ public class MakerCliView {
     private boolean handleResubmitRejectedProject(ProjectQueryDTO selectedProject) {
         long projectId = selectedProject.getProjectId();
         if (selectedProject.getApprovalStatus() != ApprovalStatus.REJECTED) {
-            ConsoleIO.printlnError("반려(REJECTED) 상태인 프로젝트만 수정 및 재신청할 수 있습니다. (현재 상태: "
-                    + selectedProject.getApprovalStatus().name() + ")");
+            ConsoleIO.printlnError("반려 상태인 프로젝트만 수정 및 재신청할 수 있습니다. (현재 상태: "
+                    + selectedProject.getApprovalStatus().getDisplayName() + ")");
             return false;
         }
 
         ProjectDetailDTO detail = fetchProjectDetail(projectId);
         RejectDTO latestReject = (detail != null) ? detail.getLatestRejectReason() : null;
 
-        System.out.println();
+        ConsoleIO.clearScreen();
         ConsoleIO.printDoubleLine();
         System.out.printf(" [반려된 프로젝트 #%d 거절 사유 확인]%n", projectId);
         ConsoleIO.printSingleLine();
         if (latestReject != null) {
-            System.out.println("• 최근 거절 사유 : " + latestReject.getReason());
-            System.out.println("• 거절 일시 : " + DateTimeUtil.formatDateTime(latestReject.getCreatedAt()));
+            System.out.println("· 최근 거절 사유 : " + latestReject.getReason());
+            System.out.println("· 거절 일시 : " + DateTimeUtil.formatDateTime(latestReject.getCreatedAt()));
         } else {
-            System.out.println("• 등록된 거절 사유 이력이 없습니다.");
+            System.out.println("· 등록된 거절 사유 이력이 없습니다.");
         }
         ConsoleIO.printDoubleLine();
 
-        if (!ConsoleIO.readYesNo("• 프로젝트를 수정하여 재신청하시겠습니까? (y/n) : ")) {
-            System.out.println("=> [취소] 요청을 취소했습니다.");
+        if (!ConsoleIO.readYesNo("· 프로젝트를 수정하여 재신청하시겠습니까? (y/n) : ")) {
+            ConsoleIO.printlnCancel("요청을 취소했습니다.");
             return false;
         }
 
         System.out.println();
-        System.out.println("---------------- [Step 1. 수정할 프로젝트 기본 정보 입력] ----------------");
+        System.out.println("---------------- [1. 수정할 프로젝트 기본 정보 입력] ----------------");
         ProjectDTO updatedProject = promptProjectBasicInfo();
         updatedProject.setProjectId(projectId);
 
         System.out.println();
-        System.out.println("---------------- [Step 2. 교체할 리워드 및 대표 이미지 입력 (최소 2개)] ----------------");
+        System.out.println("---------------- [2. 교체할 리워드 및 대표 이미지 입력 (최소 2개)] ----------------");
         List<RewardDTO> newRewards = new ArrayList<>();
         Map<Integer, ImageDTO> newRewardImages = new HashMap<>();
         promptRewardsAndImages(newRewards, newRewardImages);
+        adjustGoalIfUnreachable(updatedProject, newRewards);
 
         ConsoleIO.printSingleLine();
-        if (!ConsoleIO.readYesNo("• 위 내용으로 수정 및 재신청하시겠습니까? (y/n) : ")) {
-            System.out.println("=> [취소] 요청을 취소했습니다.");
+        if (!ConsoleIO.readYesNo("· 위 내용으로 수정 및 재신청하시겠습니까? (y/n) : ")) {
+            ConsoleIO.printlnCancel("요청을 취소했습니다.");
             return false;
         }
 
@@ -415,7 +428,7 @@ public class MakerCliView {
         request.setRewards(newRewards);
         uploadRewardImages(newRewardImages);       // 이미지 조각을 먼저 보내고, 재신청 요청은 그 뒤에
         return sendResultRequest(request,
-                String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: PENDING)", projectId),
+                String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: 승인 대기)", projectId),
                 timeoutFor(newRewardImages));
     }
 
@@ -427,11 +440,11 @@ public class MakerCliView {
             if (reply instanceof ResponseProjectDetailPacket response) {
                 return response.getDetail();
             }
-            printFailure(reply);
+            ReplyPrinter.printFailure(reply);
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
         } catch (Exception e) {
-            ConsoleIO.printlnError("프로젝트 상세 조회 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("프로젝트 상세 조회", e);
         }
         return null;
     }
@@ -448,11 +461,11 @@ public class MakerCliView {
             if (reply instanceof ResponseMyProjectsPacket response) {
                 return new ArrayList<>(response.getProjects());
             }
-            printFailure(reply);
+            ReplyPrinter.printFailure(reply);
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
         } catch (Exception e) {
-            ConsoleIO.printlnError("내 프로젝트 목록 조회 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("내 프로젝트 목록 조회", e);
         }
 
         return null;
@@ -468,11 +481,11 @@ public class MakerCliView {
             if (reply instanceof ResponseFundingStatusPacket response) {
                 return response.getFundingStatus();
             }
-            printFailure(reply);
+            ReplyPrinter.printFailure(reply);
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
         } catch (Exception e) {
-            ConsoleIO.printlnError("펀딩 현황 조회 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("펀딩 현황 조회", e);
         }
 
         return null;
@@ -508,23 +521,14 @@ public class MakerCliView {
                 ConsoleIO.printlnSuccess(successMessage);
                 return true;
             }
-            printFailure(reply);
+            ReplyPrinter.printFailure(reply);
             return false;
         } catch (TimeoutException e) {
-            ConsoleIO.printlnError("서버 응답 시간이 초과되었습니다.");
+            ReplyPrinter.printTimeout();
             return false;
         } catch (Exception e) {
-            ConsoleIO.printlnError("서버 통신 중 오류가 발생했습니다: " + e.getMessage());
+            ReplyPrinter.printError("서버 통신", e);
             return false;
         }
     }
-
-    private void printFailure(Packet reply) {
-        if (reply instanceof ResultFailedPacket failed) {
-            ConsoleIO.printlnError(failed.getReason());
-        } else {
-            ConsoleIO.printlnError("예상하지 못한 서버 응답입니다: " + reply.getClass().getSimpleName());
-        }
-    }
-
 }

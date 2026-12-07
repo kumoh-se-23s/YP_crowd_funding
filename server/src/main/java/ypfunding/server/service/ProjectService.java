@@ -27,6 +27,7 @@ import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTable;
 import ypfunding.server.persistence.dao.dynamicsql.token.ColumnValueToken;
 import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 import ypfunding.common.util.FileUtil;
+import ypfunding.common.util.GoalUtil;
 import ypfunding.server.util.UserUtils;
 
 import java.sql.Connection;
@@ -38,6 +39,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -233,7 +235,7 @@ public class ProjectService extends Service {
             throw new PermissionDeniedException("본인이 등록한 프로젝트만 수정할 수 있습니다.");
         }
         if (existing.getApprovalStatus() != ApprovalStatus.REJECTED) {
-            throw new BusinessException("반려(REJECTED) 상태인 프로젝트만 수정 및 재신청할 수 있습니다.");
+            throw new BusinessException("반려 상태인 프로젝트만 수정 및 재신청할 수 있습니다.");
         }
     }
 
@@ -258,6 +260,16 @@ public class ProjectService extends Service {
             List<RewardDTO> rewards) {
         validateProjectFields(projectDTO);
         validateRewards(rewards);
+        validateGoalReachable(projectDTO, rewards);
+    }
+
+    // 수량 제한 리워드만 있을 때 전부 팔려도 목표 금액에 못 미치면 신청을 막는다
+    private void validateGoalReachable(ProjectDTO projectDTO, List<RewardDTO> rewards) {
+        if (!GoalUtil.isReachable(projectDTO.getGoal(), rewards)) {
+            throw new BusinessException(String.format(Locale.KOREA,
+                    "목표 금액은 리워드를 모두 판매했을 때의 금액(%,d원) 이하로 정해야 합니다.",
+                    GoalUtil.maxReachableAmount(rewards)));
+        }
     }
 
     private void validateProjectFields(ProjectDTO projectDTO) {

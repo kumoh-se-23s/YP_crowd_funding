@@ -30,6 +30,12 @@ public class ProjectDetailDTO {
     private List<ReviewDTO> reviews;
 
     private RejectDTO latestRejectReason;
+
+    // 좋아요 수
+    private int likeCount;
+
+    //요청한 서포터가 좋아요를 눌렀는지
+    private boolean liked;
     /**
      * 리워드 제공 시기를 반환
      *

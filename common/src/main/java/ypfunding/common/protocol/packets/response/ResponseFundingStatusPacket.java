@@ -64,6 +64,10 @@ public class ResponseFundingStatusPacket implements ResponsePacket {
             out.putLong(supporterDTO.getAmount());
             PacketIO.putString(out, supporterDTO.getDate() == null ? null : supporterDTO.getDate().toString());
         }
+
+        // 4. 개설자(메이커) 이름, 아이디
+        PacketIO.putString(out, fundingStatus.getMakerName());
+        PacketIO.putString(out, fundingStatus.getMakerLoginId());
     }
 
     @Override
@@ -117,5 +121,9 @@ public class ResponseFundingStatusPacket implements ResponsePacket {
             supporters.add(supporterDTO);
         }
         fundingStatus.setSupporters(supporters);
+
+        // 4. 개설자(메이커) 이름, 아이디
+        fundingStatus.setMakerName(PacketIO.getString(in));
+        fundingStatus.setMakerLoginId(PacketIO.getString(in));
     }
 }

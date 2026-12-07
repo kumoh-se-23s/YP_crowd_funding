@@ -67,6 +67,20 @@ public class LikesDAO extends DAO {
         return 0;
     }
 
+    //해당 사용자가 이 프로젝트에 좋아요를 눌렀는지
+    public boolean exists(Connection conn, long userId, long projectId) throws SQLException {
+        final String EXISTS_SQL = "SELECT 1 FROM likes WHERE user_id = ? AND project_id = ?";
+
+        try (PreparedStatement psmt = conn.prepareStatement(EXISTS_SQL)) {
+            psmt.setLong(1, userId);
+            psmt.setLong(2, projectId);
+
+            try (ResultSet rs = psmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     //단일 인원 좋아요 기능 필요??
     //update는 필요 X로 판단.
 
