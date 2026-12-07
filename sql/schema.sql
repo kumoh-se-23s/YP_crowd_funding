@@ -26,6 +26,7 @@ DROP TABLE IF EXISTS likes;
 DROP TABLE IF EXISTS image;
 DROP TABLE IF EXISTS rewards;
 DROP TABLE IF EXISTS reject;
+DROP TABLE IF EXISTS category;
 DROP TABLE IF EXISTS projects;
 DROP TABLE IF EXISTS users;
 
@@ -39,7 +40,7 @@ CREATE TABLE users (
     user_id     INT           NOT NULL AUTO_INCREMENT,
     login_id    VARCHAR(30)   NOT NULL,                         -- 로그인 아이디
     password    CHAR(64)      NOT NULL,                         -- 비밀번호 해시
-    salt        CHAR(32)      NOT NULL,                         -- 해시용 salt (Java가 생성)
+    salt     category   CHAR(32)      NOT NULL,                         -- 해시용 salt (Java가 생성)
     name        VARCHAR(30)   NOT NULL,
     address     VARCHAR(200)  NOT NULL,                         -- 메이커 펀딩 현황의 배송지로 사용
     usertype    ENUM('ADMIN', 'MAKER', 'SUPPORTER') NOT NULL,   -- Java enum UserType과 이름 일치

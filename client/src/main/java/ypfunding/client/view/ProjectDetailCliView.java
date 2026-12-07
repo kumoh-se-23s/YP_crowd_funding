@@ -131,8 +131,9 @@ public class ProjectDetailCliView {
         System.out.println("• 목표 금액        : " + ConsoleIO.formatWon(projectDTO.getGoal()));
         System.out.println("• 펀딩 기간        : " + periodText);
         System.out.println("• 리워드 제공 시기 : " + deliveryDateText);
-        System.out.println("• 승인 상태        : " + projectDTO.getApprovalStatus().name());
-
+        if(ClientSession.getUserType() != UserType.SUPPORTER) {
+            System.out.println("• 승인 상태        : " + projectDTO.getApprovalStatus().name());
+        }
         System.out.println();
         System.out.println("---------------- [리워드 목록] ----------------");
         List<RewardDTO> rewards = detail.getRewards() != null ? detail.getRewards() : Collections.emptyList();
