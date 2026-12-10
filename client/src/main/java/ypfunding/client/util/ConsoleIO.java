@@ -260,11 +260,67 @@ public final class ConsoleIO {
         }
     }
 
-    /**
-     * 카테고리 선택 후 enum 반환
-     *
-     * @return 선택된 Category enum
-     */
+
+    // =========================================================================
+    // 수정 화면용: 위에 (기존 내용: ...) 출력, 그냥 Enter면 기존 값을 그대로 유지
+    // =========================================================================
+
+    public static void printCurrent(String text) {
+        System.out.println("  (기존 내용: " + text + ")");
+    }
+
+    public static String readStringOrKeep(String prompt, String current) {
+        printCurrent(current);
+        String input = readLine(prompt);
+        return input.isBlank() ? current : input;
+    }
+
+    public static long readLongOrKeep(String prompt, long min, long current, String currentText) {
+        printCurrent(currentText);
+        while (true) {
+            String input = readLine(prompt);
+            if (input.isBlank()) {
+                return current;
+            }
+            try {
+                long value = Long.parseLong(input);
+                if (value >= min) {
+                    return value;
+                }
+                printlnError(min + " 이상의 숫자를 입력해 주세요.");
+            } catch (NumberFormatException e) {
+                printlnError("유효한 숫자를 입력해 주세요.");
+            }
+        }
+    }
+
+    public static int readIntOrKeep(String prompt, int min, int max, int current, String currentText) {
+        printCurrent(currentText);
+        while (true) {
+            String input = readLine(prompt);
+            if (input.isBlank()) {
+                return current;
+            }
+            try {
+                int value = Integer.parseInt(input);
+                if (min <= value && value <= max) {
+                    return value;
+                }
+                printlnError(String.format("%d ~ %d 사이의 숫자를 입력해 주세요.", min, max));
+            } catch (NumberFormatException e) {
+                printlnError("유효한 숫자를 입력해 주세요.");
+            }
+        }
+    }
+
+    public static Category selectCategoryOrKeep(Category current) {
+        printCategories();
+        int n = Category.values().length;
+        int choice = readIntOrKeep("· 카테고리 번호 선택 (1~" + n + " 중 1개, Enter: 유지) : ", 1, n,
+                current.ordinal() + 1, current.getDisplayName());
+        return Category.values()[choice - 1];
+    }
+
     public static Category selectSingleCategory() {
         printCategories();
         int choice = readIntInRange("· 카테고리 번호 선택 (1~" + Category.values().length + " 중 1개) : ",

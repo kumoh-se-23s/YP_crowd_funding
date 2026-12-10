@@ -153,8 +153,10 @@ public class ProjectDetailCliView {
                 ? DateTimeUtil.formatDate(detail.getRewardDeliveryDate()) + " (펀딩 종료일)"
                 : "펀딩 종료일 (승인 후 확정)";
 
-        String likeText = detail.getLikeCount() + "명"
-                + (isSupporter ? (detail.isLiked() ? " (내가 누름)" : " (누르지 않음)") : "");
+        // 서포터: 누른 상태면 ♥, 안 누른 상태면 ♡ + (좋아요 수). 메이커·관리자는 수만 표시
+        String likeText = isSupporter
+                ? (detail.isLiked() ? "♥" : "♡") + " (" + detail.getLikeCount() + ")"
+                : detail.getLikeCount() + "명";
 
         ConsoleIO.printDoubleLine();
         System.out.printf(" [프로젝트 상세 보기] (#%d)%n", projectDTO.getProjectId());
@@ -311,7 +313,8 @@ public class ProjectDetailCliView {
     }
 
     //리워드 이미지 다운로드: 요청 1번 → 조각 응답 여러 개 (실패면 RESULT FAILED 하나)
-    private ImageDTO fetchRewardImage(long rewardId) {
+    // 메이커 재신청 화면에서 기존 이미지를 유지할 때도 쓴다
+    ImageDTO fetchRewardImage(long rewardId) {
         RequestRewardImagePacket request = new RequestRewardImagePacket();
         request.setRewardId(rewardId);
         try {

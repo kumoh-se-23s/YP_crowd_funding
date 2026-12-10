@@ -283,7 +283,7 @@ public class SupporterCliView {
                     p.getTitle(),
                     p.getCategoryName() != null ? p.getCategoryName().getDisplayName() : "-",
                     statusText(p.getProjectFundingStatus()),
-                    "목표 " + ConsoleIO.formatWon(p.getGoal()),
+                    ConsoleIO.formatWon(p.getGoal()),
                     ConsoleIO.formatWon(p.getSoldPrice()),
                     percentText(p.getFundProgress()),
                     deadlineText(p.getProjectFundingStatus(), p.getEndDate(), now));

@@ -151,34 +151,33 @@ public class MakerCliView {
         return dto;
     }
 
+    // 리워드를 최소 개수(2개)까지는 바로 입력, 그 뒤로는 더 추가할지 묻기
     private void promptRewardsAndImages(List<RewardDTO> rewards, Map<Integer, ImageDTO> rewardImagesByIndex) {
-        int index = 0;
-        while (true) {
-            System.out.printf("%n[리워드 #%d]%n", index + 1);
-            String name = ConsoleIO.readNonBlankString("· 리워드 이름 : ");
-            long price = ConsoleIO.readLongMin("· 리워드 가격 (원) : ", 1L);
-            String description = ConsoleIO.readNonBlankString("· 리워드 설명 : ");
-            long stock = ConsoleIO.readLongMin("· 제공 수량 (0 입력 시 무제한) : ", 0L);
+        while (rewards.size() < DomainRules.MIN_REWARDS_PER_PROJECT
+                || ConsoleIO.readYesNo("%n· 리워드를 더 추가하시겠습니까? (y/n) : ".formatted())) {
+            promptOneNewReward(rewards, rewardImagesByIndex);
+        }
+    }
 
-            RewardDTO rewardDTO = new RewardDTO();
-            rewardDTO.setName(name);
-            rewardDTO.setPrice(price);
-            rewardDTO.setDescription(description);
-            rewardDTO.setStock(stock);
-            rewards.add(rewardDTO);
+    private void promptOneNewReward(List<RewardDTO> rewards, Map<Integer, ImageDTO> rewardImagesByIndex) {
+        int index = rewards.size();
+        System.out.printf("%n[리워드 #%d]%n", index + 1);
+        String name = ConsoleIO.readNonBlankString("· 리워드 이름 : ");
+        long price = ConsoleIO.readLongMin("· 리워드 가격 (원) : ", 1L);
+        String description = ConsoleIO.readNonBlankString("· 리워드 설명 : ");
+        long stock = ConsoleIO.readLongMin("· 제공 수량 (0 입력 시 무제한) : ", 0L);
 
-            if (ConsoleIO.readYesNo("· 대표 이미지를 함께 등록하시겠습니까? (y/n) : ")) {
-                ImageDTO imageDTO = promptValidImageFile();
-                if (imageDTO != null) {
-                    rewardImagesByIndex.put(index, imageDTO);
-                }
-            }
+        RewardDTO rewardDTO = new RewardDTO();
+        rewardDTO.setName(name);
+        rewardDTO.setPrice(price);
+        rewardDTO.setDescription(description);
+        rewardDTO.setStock(stock);
+        rewards.add(rewardDTO);
 
-            index++;
-            if (index >= DomainRules.MIN_REWARDS_PER_PROJECT) {
-                if (!ConsoleIO.readYesNo("%n· 리워드를 더 추가하시겠습니까? (y/n) : ".formatted())) {
-                    break;
-                }
+        if (ConsoleIO.readYesNo("· 대표 이미지를 함께 등록하시겠습니까? (y/n) : ")) {
+            ImageDTO imageDTO = promptValidImageFile();
+            if (imageDTO != null) {
+                rewardImagesByIndex.put(index, imageDTO);
             }
         }
     }
@@ -386,7 +385,10 @@ public class MakerCliView {
         }
 
         ProjectDetailDTO detail = fetchProjectDetail(projectId);
-        RejectDTO latestReject = (detail != null) ? detail.getLatestRejectReason() : null;
+        if (detail == null || detail.getProject() == null) {
+            return false; // 기존 정보를 불러오지 못하면 수정 화면을 열지 않는다 (실패 문구는 이미 출력)
+        }
+        RejectDTO latestReject = detail.getLatestRejectReason();
 
         ConsoleIO.clearScreen();
         ConsoleIO.printDoubleLine();
@@ -407,13 +409,15 @@ public class MakerCliView {
 
         System.out.println();
         System.out.println("---------------- [1. 수정할 프로젝트 기본 정보 입력] ----------------");
-        ProjectDTO updatedProject = promptProjectBasicInfo();
+        System.out.println(" 그냥 Enter를 누르면 기존 내용을 그대로 사용합니다.");
+        ProjectDTO updatedProject = promptProjectBasicInfoOrKeep(detail);
         updatedProject.setProjectId(projectId);
 
         System.out.println();
-        System.out.println("---------------- [2. 교체할 리워드 및 대표 이미지 입력 (최소 2개)] ----------------");
+        System.out.println("---------------- [2. 리워드 및 대표 이미지 수정 (최소 2개)] ----------------");
         List<RewardDTO> newRewards = new ArrayList<>();
         Map<Integer, ImageDTO> newRewardImages = new HashMap<>();
+        promptExistingRewardsOrKeep(detail, newRewards, newRewardImages);
         promptRewardsAndImages(newRewards, newRewardImages);
         adjustGoalIfUnreachable(updatedProject, newRewards);
 
@@ -430,6 +434,109 @@ public class MakerCliView {
         return sendResultRequest(request,
                 String.format("프로젝트 #%d 수정 및 재신청이 완료되었습니다! (현재 상태: 승인 대기)", projectId),
                 timeoutFor(newRewardImages));
+    }
+
+    // 재신청 기본 정보: 항목마다 기존 내용을 보여주고, Enter면 그대로 쓴다
+    private ProjectDTO promptProjectBasicInfoOrKeep(ProjectDetailDTO detail) {
+        ProjectDTO old = detail.getProject();
+        Category oldCategory = detail.getCategoryName() != null ? detail.getCategoryName() : old.getCategoryName();
+
+        String title = ConsoleIO.readStringOrKeep(
+                "· 프로젝트 제목 (최대 " + DomainRules.MAX_PROJECT_TITLE_LENGTH + "자, Enter: 유지) : ", old.getTitle());
+        String description = ConsoleIO.readStringOrKeep("· 프로젝트 설명 (Enter: 유지) : ", old.getDescription());
+        Category category = oldCategory != null
+                ? ConsoleIO.selectCategoryOrKeep(oldCategory)
+                : ConsoleIO.selectSingleCategory();
+        long goal = ConsoleIO.readLongOrKeep("· 목표 금액 (원, Enter: 유지) : ", 1L,
+                old.getGoal(), ConsoleIO.formatWon(old.getGoal()));
+        int duration = ConsoleIO.readIntOrKeep("· 펀딩 기간 (일, Enter: 유지) : ", 1, 3650,
+                old.getDuration(), old.getDuration() + "일");
+
+        ProjectDTO dto = new ProjectDTO();
+        dto.setTitle(title);
+        dto.setDescription(description);
+        dto.setCategoryName(category);
+        dto.setGoal(goal);
+        dto.setDuration(duration);
+        return dto;
+    }
+
+    /**
+     * 재신청 리워드: 기존 리워드를 하나씩 보여주며 항목마다 Enter면 그대로 쓴다.
+     * 이름에 '삭제'를 입력하면 그 리워드는 빼고, 기존 대표 이미지는 유지를 고르면 서버에서 받아 다시 올린다.
+     */
+    private void promptExistingRewardsOrKeep(ProjectDetailDTO detail, List<RewardDTO> rewards,
+                                             Map<Integer, ImageDTO> rewardImagesByIndex) {
+        List<RewardDTO> oldRewards = detail.getRewards() != null ? detail.getRewards() : List.of();
+        List<Long> imageRewardIds = detail.getRewardIdsWithImage() != null ? detail.getRewardIdsWithImage() : List.of();
+
+        for (int i = 0; i < oldRewards.size(); i++) {
+            RewardDTO old = oldRewards.get(i);
+            System.out.printf("%n[기존 리워드 #%d] %s%n", i + 1, old.getName());
+
+            String name = ConsoleIO.readStringOrKeep(
+                    "· 리워드 이름 (Enter: 유지, '삭제' 입력 시 이 리워드 제외) : ", old.getName());
+            if (name.equals("삭제")) {
+                System.out.println(" -> 이 리워드를 제외합니다.");
+                continue;
+            }
+            long price = ConsoleIO.readLongOrKeep("· 리워드 가격 (원, Enter: 유지) : ", 1L,
+                    old.getPrice(), ConsoleIO.formatWon(old.getPrice()));
+            String description = ConsoleIO.readStringOrKeep("· 리워드 설명 (Enter: 유지) : ", old.getDescription());
+            long oldStock = old.getStock() != null ? old.getStock() : DomainRules.UNLIMITED_STOCK;
+            long stock = ConsoleIO.readLongOrKeep("· 제공 수량 (0 입력 시 무제한, Enter: 유지) : ", 0L,
+                    oldStock, oldStock == DomainRules.UNLIMITED_STOCK ? "무제한" : oldStock + "개");
+
+            RewardDTO reward = new RewardDTO();
+            reward.setName(name);
+            reward.setPrice(price);
+            reward.setDescription(description);
+            reward.setStock(stock);
+            int index = rewards.size();
+            rewards.add(reward);
+
+            ImageDTO image = promptImageOrKeep(old.getRewardId(), imageRewardIds.contains(old.getRewardId()));
+            if (image != null) {
+                rewardImagesByIndex.put(index, image);
+            }
+        }
+
+        if (rewards.size() < DomainRules.MIN_REWARDS_PER_PROJECT) {
+            System.out.printf("%n 리워드는 최소 %d개가 필요합니다. 새 리워드를 입력해 주세요.%n",
+                    DomainRules.MIN_REWARDS_PER_PROJECT);
+        }
+    }
+
+    // 기존 대표 이미지: 있으면 Enter 유지 / 1 교체 / 2 삭제, 없으면 새로 등록할지 묻는다 (Enter = 없음 유지)
+    private ImageDTO promptImageOrKeep(long oldRewardId, boolean hasImage) {
+        if (!hasImage) {
+            ConsoleIO.printCurrent("대표 이미지 없음");
+            String input = ConsoleIO.readLine("· 대표 이미지를 새로 등록하시겠습니까? (y/n, Enter: 유지) : ");
+            return input.equalsIgnoreCase("y") || input.equalsIgnoreCase("yes") ? promptValidImageFile() : null;
+        }
+
+        ConsoleIO.printCurrent("대표 이미지 있음");
+        while (true) {
+            String input = ConsoleIO.readLine("· 대표 이미지 (Enter: 유지, 1: 새 이미지로 교체, 2: 이미지 삭제) : ");
+            switch (input) {
+                case "" -> {
+                    ImageDTO kept = projectDetailCliView.fetchRewardImage(oldRewardId);
+                    if (kept != null) {
+                        System.out.println(" -> 기존 이미지를 유지합니다.");
+                        return kept;
+                    }
+                    ConsoleIO.printlnError("기존 이미지를 불러오지 못했습니다. 교체하거나 삭제를 선택해 주세요.");
+                }
+                case "1" -> {
+                    return promptValidImageFile();
+                }
+                case "2" -> {
+                    System.out.println(" -> 대표 이미지를 삭제합니다.");
+                    return null;
+                }
+                default -> ConsoleIO.printlnError("Enter, 1, 2 중 하나를 입력해 주세요.");
+            }
+        }
     }
 
     private ProjectDetailDTO fetchProjectDetail(long projectId) {
