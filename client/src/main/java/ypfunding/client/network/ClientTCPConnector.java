@@ -167,7 +167,7 @@ public class ClientTCPConnector implements ClientNetworkConnector {
             loopDone.countDown();
         }
         threadPool.close();
-        scanner.close();
+//        scanner.close();
     }
 
     @Override
