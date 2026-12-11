@@ -187,8 +187,9 @@ public class ProjectDetailCliView {
                 String content = (reviewDTO.getContent() != null && !reviewDTO.getContent().isBlank())
                         ? "\"" + reviewDTO.getContent() + "\""
                         : "(내용 없음)";
-                System.out.printf(" · ★%d | %s (%s)%n",
+                System.out.printf(" · ★%d | [%s] %s (%s)%n",
                         reviewDTO.getStar(),
+                        reviewDTO.getRewardName() != null ? reviewDTO.getRewardName() : "-",
                         content,
                         DateTimeUtil.formatDateTime(reviewDTO.getDate()));
             }

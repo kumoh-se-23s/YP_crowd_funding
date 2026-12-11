@@ -27,4 +27,5 @@ public class ProjectQueryDTO {
     private Long soldPrice;
     private Double fundProgress;
     private ProjectFundingStatus projectFundingStatus;
+    private Long likeCount;
 }

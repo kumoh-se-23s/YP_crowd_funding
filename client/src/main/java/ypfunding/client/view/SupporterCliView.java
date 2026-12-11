@@ -236,12 +236,12 @@ public class SupporterCliView {
     }
 
     private SupporterSortType selectSortType() {
-        // 좋아요순은 서버 조회 결과에 좋아요 수가 없어 아직 제공하지 않는다
         int choice = ConsoleIO.readIntInRange(
-                "· 정렬 기준 (1: 최신순, 2: 모집금액순, 3: 마감임박순) : ", 1, 3);
+                "· 정렬 기준 (1: 최신순, 2: 모집금액순, 3: 마감임박순, 4: 좋아요순) : ", 1, 4);
         return switch (choice) {
             case 2 -> SupporterSortType.AMOUNT;
             case 3 -> SupporterSortType.ENDSOON;
+            case 4 -> SupporterSortType.LIKES;
             default -> SupporterSortType.LATEST;
         };
     }
@@ -274,8 +274,8 @@ public class SupporterCliView {
             return;
         }
         // 번호 칸은 화면용 목록 번호(1부터). 실제 프로젝트 번호(projectId)는 openDetail 안에서만 연결한다
-        TextTable table = new TextTable("번호", "제목", "카테고리", "상태", "목표 금액", "모집 금액", "달성률", "마감")
-                .alignRight(0, 4, 5, 6);
+        TextTable table = new TextTable("번호", "제목", "카테고리", "상태", "목표 금액", "모집 금액", "달성률", "좋아요", "마감")
+                .alignRight(0, 4, 5, 6, 7);
         LocalDateTime now = DateTimeUtil.now();
         for (int i = 0; i < projects.size(); i++) {
             ProjectQueryDTO p = projects.get(i);
@@ -286,6 +286,7 @@ public class SupporterCliView {
                     ConsoleIO.formatWon(p.getGoal()),
                     ConsoleIO.formatWon(p.getSoldPrice()),
                     percentText(p.getFundProgress()),
+                    p.getLikeCount() == null ? 0L : p.getLikeCount(),
                     deadlineText(p.getProjectFundingStatus(), p.getEndDate(), now));
         }
         table.print();

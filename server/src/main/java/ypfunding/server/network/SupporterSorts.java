@@ -10,13 +10,14 @@ import ypfunding.server.persistence.dao.dynamicsql.col.SimpleOrderBySelector;
  * - 최신순: 시작일 내림차순 (방향 선택 없음)
  * - 모집금액순: 프로젝트 모금액
  * - 마감임박순: 마감일
- * - 좋아요순: 프로젝트 조회 결과에 좋아요 수가 없어 아직 지원하지 않음 → 최신순으로 처리
+ * - 좋아요순: 프로젝트 좋아요 수
  */
 final class SupporterSorts {
 
-    // 프로젝트 조회 SQL(ProjectQueryDAO)이 SELECT에 붙이는 모금액 별칭. ORDER BY에서 별칭으로 정렬한다
+    // 프로젝트 조회 SQL(ProjectQueryDAO)이 SELECT에 붙이는 모금액·좋아요 수 별칭. ORDER BY에서 별칭으로 정렬한다
     private enum AliasColumns implements ColumnsEnum {
-        PROJECT_SOLD_PRICE("project_sold_price");
+        PROJECT_SOLD_PRICE("project_sold_price"),
+        LIKE_COUNT("like_count");
 
         private final String name;
 
@@ -40,6 +41,7 @@ final class SupporterSorts {
         return switch (sortType) {
             case AMOUNT -> new SimpleOrderBySelector(AliasColumns.PROJECT_SOLD_PRICE, ascending);
             case ENDSOON -> new SimpleOrderBySelector(ProjectsDAO.Columns.END_DATE, ascending);
+            case LIKES -> new SimpleOrderBySelector(AliasColumns.LIKE_COUNT, ascending);
             case LATEST -> new SimpleOrderBySelector(ProjectsDAO.Columns.START_DATE, false);
         };
     }

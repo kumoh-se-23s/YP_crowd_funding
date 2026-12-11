@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * 서포터 프로젝트 목록 응답(목록·이름 검색·카테고리 조회) 3개가 같은 형식으로 쓰고 읽도록 묶은 도우미.
- * 필드 순서는 ResponseAllProjectsPacket과 같다. 날짜는 LocalDateTime 문자열.
+ * 필드 순서는 ResponseAllProjectsPacket과 같고, 마지막에 좋아요 수를 더 보낸다. 날짜는 LocalDateTime 문자열.
  */
 final class ProjectQueryListCodec {
 
@@ -37,6 +37,7 @@ final class ProjectQueryListCodec {
             out.putLong(p.getSoldPrice() == null ? 0L : p.getSoldPrice());
             out.putDouble(p.getFundProgress() == null ? 0.0 : p.getFundProgress());
             PacketIO.putEnum(out, p.getProjectFundingStatus());
+            out.putLong(p.getLikeCount() == null ? 0L : p.getLikeCount());
         }
     }
 
@@ -60,6 +61,7 @@ final class ProjectQueryListCodec {
             p.setSoldPrice(in.getLong());
             p.setFundProgress(in.getDouble());
             p.setProjectFundingStatus(PacketIO.getEnum(in, ProjectFundingStatus.class));
+            p.setLikeCount(in.getLong());
             projects.add(p);
         }
         return projects;

@@ -60,7 +60,7 @@ public class ReviewsDAO extends DAO {
 
     /**
      * 특정 프로젝트에 작성된 모든 리뷰를 최신순(작성 시각 내림차순)으로 조회한다. (평가표 5번)
-     * REVIEWS와 FUNDS를 fund_id로 INNER JOIN하여 해당 project_id의 리뷰만 가져옴
+     * REVIEWS와 FUNDS를 fund_id로 INNER JOIN하여 해당 project_id의 리뷰만 가져오고, 후원한 리워드 이름도 함께 가져옴
      *
      * @param conn      커넥션
      * @param projectId 조회할 프로젝트 ID
@@ -69,9 +69,10 @@ public class ReviewsDAO extends DAO {
      */
     public List<ReviewDTO> findAll(Connection conn, long projectId) throws SQLException {
         final String FIND_BY_PROJECT_SQL = """
-                SELECT r.fund_id, r.star, r.content, r.date
+                SELECT r.fund_id, r.star, r.content, r.date, w.name AS reward_name
                   FROM reviews r
                   INNER JOIN funds f ON r.fund_id = f.fund_id
+                  INNER JOIN rewards w ON f.reward_id = w.reward_id
                  WHERE f.project_id = ?
                  ORDER BY r.date DESC, r.fund_id DESC
                 """;
@@ -94,6 +95,7 @@ public class ReviewsDAO extends DAO {
         reviewDTO.setStar(rs.getInt(Columns.STAR.name));
         reviewDTO.setContent(rs.getString(Columns.CONTENT.name));
         reviewDTO.setDate(rs.getObject(Columns.DATE.name, LocalDateTime.class));
+        reviewDTO.setRewardName(rs.getString("reward_name"));
         return reviewDTO;
     }
 

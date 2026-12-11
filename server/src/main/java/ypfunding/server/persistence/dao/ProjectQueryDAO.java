@@ -31,7 +31,8 @@ public class ProjectQueryDAO extends DAO {
         REWARD_SOLD_STOCK("reward_sold_stock"),
         REWARD_SOLD_PRICE("reward_sold_price"),
         REWARD_REMAINING_STOCK("remaining_stock"),
-        REWARD_FUND_COUNT("reward_fund_count");
+        REWARD_FUND_COUNT("reward_fund_count"),
+        LIKE_COUNT("like_count");
 
         private final String name;
 
@@ -252,7 +253,25 @@ public class ProjectQueryDAO extends DAO {
                 new ColumnFromTokenSelector(Columns.PROJECT_SOLD_PRICE, new TableRefColumnToken(cteProjectsWithStatus, Columns.PROJECT_SOLD_PRICE)),
                 new ColumnFromTokenSelector(Columns.PROJECT_FUND_PROGRESS, new TableRefColumnToken(cteProjectsWithStatus, Columns.PROJECT_FUND_PROGRESS)),
                 new ColumnFromTokenSelector(Columns.PROJECT_FUND_STATUS, new TableRefColumnToken(cteProjectsWithStatus, Columns.PROJECT_FUND_STATUS)),
+                new ScalarSubqueryColumnSelector(Columns.LIKE_COUNT, likeCountSubquery(projectsTable)),
         }, joinProjectsWithStatus(projectsTable, cteProjectsWithStatus), cte);
+    }
+
+    /**
+     * 프로젝트별 좋아요 수: (select count(*) from likes where likes.project_id = projects.project_id)
+     */
+    private static SQLSelect likeCountSubquery(DirectReferenceTable projectsTable) {
+        DirectReferenceTable likesTable = new DirectReferenceTable(Tables.LIKES);
+        return new SQLSelect(
+                new ColumnFromTokenSelector(new BuiltinFunctionToken(
+                        BuiltinFunctions.COUNT,
+                        new TableRefColumnToken(likesTable, LikesDAO.Columns.USER_ID))),
+                likesTable
+        ).addCondition(new BasicCondition(
+                new TableRefColumnToken(likesTable, LikesDAO.Columns.PROJECT_ID),
+                ArithmeticConditionOperator.EQ,
+                new TableRefColumnToken(projectsTable, ProjectsDAO.Columns.PROJECT_ID)
+        ));
     }
 
     /**
@@ -498,6 +517,7 @@ public class ProjectQueryDAO extends DAO {
         dto.setSoldPrice(rs.getLong(Columns.PROJECT_SOLD_PRICE.toString()));
         dto.setFundProgress(rs.getDouble(Columns.PROJECT_FUND_PROGRESS.toString()) * 100);
         dto.setProjectFundingStatus(ProjectFundingStatus.valueOf(rs.getString(Columns.PROJECT_FUND_STATUS.toString())));
+        dto.setLikeCount(rs.getLong(Columns.LIKE_COUNT.toString()));
         return dto;
     }
 

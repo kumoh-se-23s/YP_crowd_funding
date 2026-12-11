@@ -6,7 +6,6 @@ import lombok.ToString;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.Date;
 
 
 @Getter
@@ -17,4 +16,5 @@ public class ReviewDTO implements Serializable {
     private Integer star;
     private String content;
     private LocalDateTime date;
+    private String rewardName;
 }

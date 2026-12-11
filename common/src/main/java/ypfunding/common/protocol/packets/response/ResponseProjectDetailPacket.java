@@ -66,6 +66,7 @@ public class ResponseProjectDetailPacket implements ResponsePacket {
             out.putInt(reviewDTO.getStar());
             PacketIO.putString(out, reviewDTO.getContent());
             PacketIO.putString(out, reviewDTO.getDate() == null ? null : reviewDTO.getDate().toString());
+            PacketIO.putString(out, reviewDTO.getRewardName());
         }
 
         // 5. 최근 거절 사유 (있을 때만)
@@ -136,6 +137,7 @@ public class ResponseProjectDetailPacket implements ResponsePacket {
             reviewDTO.setContent(PacketIO.getString(in));
             String dateRaw = PacketIO.getString(in);
             reviewDTO.setDate(dateRaw == null ? null : LocalDateTime.parse(dateRaw));
+            reviewDTO.setRewardName(PacketIO.getString(in));
             reviews.add(reviewDTO);
         }
         detail.setReviews(reviews);
