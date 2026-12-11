@@ -10,7 +10,6 @@ import java.util.Objects;
 
 //커넥션 풀 제작소
 public class DataSourceFactory {
-    //TODO: 다 상수분리해야겠다
     static final int MAX_TOTAL = 10; //동시에 빌려줄 수 있는 커넥션 수
     static final Duration MAX_WAIT = Duration.ofSeconds(3); //모든 커넥션이 사용중일 때 최대 대기시간, 넘으면 SQLException
     static final String INIT_SQL = "SET time_zone = '+09:00'";

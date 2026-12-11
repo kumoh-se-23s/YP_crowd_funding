@@ -5,7 +5,6 @@ import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTables;
 public enum Tables implements DirectReferenceTables {
     USERS("users"),
     FUNDS("funds"),
-    CATEGORY("category"),
     CANCELED_FUNDS("canceled_funds"),
     IMAGE("image"),
     LIKES("likes"),

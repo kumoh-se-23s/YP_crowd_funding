@@ -4,7 +4,6 @@ import ypfunding.common.dto.RewardDTO;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLDelete;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLInsert;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
-import ypfunding.server.persistence.dao.dynamicsql.builder.SQLUpdate;
 import ypfunding.server.persistence.dao.dynamicsql.col.*;
 import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
 import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticConditionOperator;
@@ -156,65 +155,6 @@ public class RewardsDAO extends DAO {
     // =================================================================
     // 3. UPDATE SECTION
     // =================================================================
-
-    /**
-     * 리워드 수정 기능
-     * @param conn      커넥션
-     * @param rewardDTO 수정할 리워드 정보 (rewardId 필수)
-     * @return 영향받은 행 수
-     * @throws SQLException DB 오류 발생 시
-     */
-    public int update(Connection conn, RewardDTO rewardDTO) throws SQLException {
-        return new SQLUpdate(Tables.REWARDS, new UpdateSelector[]{
-                new UpdateSelector(Columns.NAME, new UserValueToken(rewardDTO.getName())),
-                new UpdateSelector(Columns.PRICE, new UserValueToken(rewardDTO.getPrice())),
-                new UpdateSelector(Columns.DESCRIPTION, new UserValueToken(rewardDTO.getDescription())),
-                new UpdateSelector(Columns.STOCK, new UserValueToken(rewardDTO.getStock()))
-        })
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(Columns.REWARD_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(rewardDTO.getRewardId())))
-                .execute(conn);
-    }
-
-    /**
-     * 후원 성공 시 리워드 차감 용
-     * @param conn     커넥션
-     * @param rewardId 리워드 ID
-     * @param quantity 차감할 수량
-     * @return 영향받은 행 수 (0이면 재고 부족 또는 존재하지 않는 리워드)
-     * @throws SQLException DB 오류 발생 시
-     */
-    public int decreaseStock(Connection conn, long rewardId, long quantity) throws SQLException {
-        final String DECREASE_STOCK_SQL = """
-                UPDATE rewards SET stock = stock - ?
-                 WHERE reward_id = ? AND (stock IS NULL OR stock >= ?)
-                """;
-        try (PreparedStatement psmt = conn.prepareStatement(DECREASE_STOCK_SQL)) {
-            psmt.setLong(1, quantity);
-            psmt.setLong(2, rewardId);
-            psmt.setLong(3, quantity);
-            return psmt.executeUpdate();
-        }
-    }
-
-    /**
-     * 후원 취소 시 리워드 재고 복구 용
-     * @param conn     트랜잭션 커넥션
-     * @param rewardId 리워드 ID
-     * @param quantity 복구할 수량
-     * @return 영향받은 행 수
-     * @throws SQLException DB 오류 발생 시
-     */
-    public int increaseStock(Connection conn, long rewardId, long quantity) throws SQLException {
-        final String INCREASE_STOCK_SQL = "UPDATE rewards SET stock = stock + ? WHERE reward_id = ?";
-        try (PreparedStatement psmt = conn.prepareStatement(INCREASE_STOCK_SQL)) {
-            psmt.setLong(1, quantity);
-            psmt.setLong(2, rewardId);
-            return psmt.executeUpdate();
-        }
-    }
 
     // =================================================================
     // 4. DELETE SECTION

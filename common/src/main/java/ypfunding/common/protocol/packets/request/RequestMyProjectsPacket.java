@@ -9,7 +9,7 @@ import ypfunding.common.type.ProjectFundingStatus;
 
 import java.nio.ByteBuffer;
 
-// 내 프로젝트 목록·검색 요청 [REQUEST 0x15]
+// 내 프로젝트 목록·검색 요청 [REQUEST 0x11]
 @Getter
 @Setter
 public class RequestMyProjectsPacket implements RequestPacket {

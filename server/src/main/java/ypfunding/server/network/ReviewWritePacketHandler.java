@@ -2,7 +2,7 @@ package ypfunding.server.network;
 
 import ypfunding.common.protocol.packets.request.RequestReviewWritePacket;
 
-// 리뷰·별점 작성 핸들러 [REQUEST 0x0F → RESULT]
+// 리뷰·별점 작성 핸들러 [REQUEST 0x0D → RESULT]
 public class ReviewWritePacketHandler implements RequestHandler<RequestReviewWritePacket> {
 
     @Override

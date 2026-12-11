@@ -5,7 +5,7 @@ import ypfunding.common.protocol.packets.request.RequestProjectCreatePacket;
 
 import java.util.Map;
 
-// 프로젝트 등록 신청 핸들러 [REQUEST 0x11 → RESULT]
+// 프로젝트 등록 신청 핸들러 [REQUEST 0x0F → RESULT]
 public class ProjectCreatePacketHandler implements RequestHandler<RequestProjectCreatePacket> {
 
     @Override

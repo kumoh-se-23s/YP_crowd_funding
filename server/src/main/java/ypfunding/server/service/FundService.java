@@ -91,24 +91,6 @@ public class FundService extends Service{
         });
     }
 
-    //메이커가 자신의 프로젝트에 후원한 후원자 목록 조회
-    public List<ProjectFunderDTO> getProjectFunders(LoginUser user, long projectId) {
-        if (user.userType() != UserType.MAKER) {
-            throw new PermissionDeniedException("메이커만 후원자 목록을 볼 수 있습니다.");
-        }
-
-        return transactionManager.execute(conn -> {
-            ProjectDTO project = projectsDAO.findById(conn, projectId);
-            if (project == null) {
-                throw new BusinessException("존재하지 않는 프로젝트입니다.");
-            }
-            if (project.getUserId() != user.userId()) {
-                throw new PermissionDeniedException("본인 프로젝트의 후원자만 볼 수 있습니다.");
-            }
-            return fundQueryDAO.findFundersByProject(conn, projectId);
-        });
-    }
-
     //리워드별 남은 수량 조회 (후원 신청 화면·동시성 시연에서 표시용)
     //프로젝트 접근 권한은 RewardService.getRewardsByProject로 먼저 확인한 리워드 목록을 받는다.
     //잠금 없이 읽는 표시용 값이며, 실제 품절 판단은 applyFund가 잠금 후 다시 한다.

@@ -9,7 +9,7 @@ import ypfunding.server.service.ProjectQueryService;
 
 import java.util.List;
 
-// 승인 대기 목록·검색 핸들러 [REQUEST 0x18 → RESPONSE 0x0D]
+// 승인 대기 목록·검색 핸들러 [REQUEST 0x13 → RESPONSE 0x0A]
 public class PendingProjectsPacketHandler implements RequestHandler<RequestPendingProjectsPacket> {
 
     @Override

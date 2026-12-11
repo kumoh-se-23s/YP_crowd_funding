@@ -8,7 +8,7 @@ import ypfunding.common.type.SupporterSortType;
 
 import java.nio.ByteBuffer;
 
-// 프로젝트명 검색 요청 [REQUEST 0x07]
+// 프로젝트명 검색 요청 [REQUEST 0x06]
 @Getter
 @Setter
 public class RequestProjectSearchPacket implements RequestPacket {

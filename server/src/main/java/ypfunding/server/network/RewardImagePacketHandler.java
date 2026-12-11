@@ -5,7 +5,7 @@ import ypfunding.common.protocol.ImageTransfer;
 import ypfunding.common.protocol.packets.request.RequestRewardImagePacket;
 import ypfunding.common.protocol.packets.response.ResponseImageChunkPacket;
 
-// 리워드 이미지 다운로드 핸들러 [REQUEST 0x1F → RESPONSE 0x12 조각 여러 개 | RESULT FAILED]
+// 리워드 이미지 다운로드 핸들러 [REQUEST 0x18 → RESPONSE 0x0C 조각 여러 개 | RESULT FAILED]
 public class RewardImagePacketHandler implements RequestHandler<RequestRewardImagePacket> {
     @Override
     public void handle(RequestEvent event, RequestRewardImagePacket packet) {

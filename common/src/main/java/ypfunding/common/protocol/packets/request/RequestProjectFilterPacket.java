@@ -9,7 +9,7 @@ import ypfunding.common.type.SupporterSortType;
 
 import java.nio.ByteBuffer;
 
-// 카테고리·진행 상태 조회 요청 [REQUEST 0x08]
+// 카테고리·진행 상태 조회 요청 [REQUEST 0x07]
 @Getter
 @Setter
 public class RequestProjectFilterPacket implements RequestPacket {

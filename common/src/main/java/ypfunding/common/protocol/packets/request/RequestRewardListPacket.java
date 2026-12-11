@@ -6,7 +6,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 리워드 목록 요청 [REQUEST 0x0A]
+// 리워드 목록 요청 [REQUEST 0x09]
 @Getter
 @Setter
 public class RequestRewardListPacket implements RequestPacket {

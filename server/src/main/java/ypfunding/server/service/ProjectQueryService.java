@@ -1,23 +1,22 @@
 package ypfunding.server.service;
 
-import ypfunding.common.dto.FundDTO;
 import ypfunding.common.dto.ProjectQueryDTO;
-import ypfunding.common.notifications.PermissionDeniedNotification;
 import ypfunding.common.type.ApprovalStatus;
 import ypfunding.common.type.Category;
 import ypfunding.common.type.ProjectFundingStatus;
 import ypfunding.common.type.UserType;
 import ypfunding.server.auth.LoginUser;
+import ypfunding.server.exception.PermissionDeniedException;
 import ypfunding.server.persistence.TransactionManager;
 import ypfunding.server.persistence.dao.*;
 import ypfunding.server.persistence.dao.dynamicsql.col.SimpleOrderBySelector;
-import ypfunding.server.util.NotificationUtils;
-import ypfunding.server.util.UserUtils;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class ProjectQueryService extends Service {
 
@@ -28,15 +27,6 @@ public class ProjectQueryService extends Service {
         this.projectQueryDAO = new ProjectQueryDAO();
     }
 
-    public List<ProjectQueryDTO> getSelectedProjectWithStatus(LoginUser user, long projectId) {
-        return transactionManager.execute(conn -> {
-            if (UserUtils.checkNotAdmin(user)) {
-                NotificationUtils.sendNotification(new PermissionDeniedNotification());
-                return List.of();
-            }
-            return projectQueryDAO.getProject(conn, projectId);
-        });
-    }
     /**
      * Admin-only function.
      * @param user requested user
@@ -54,17 +44,6 @@ public class ProjectQueryService extends Service {
      */
     public List<ProjectQueryDTO> getAllActiveOrEndedProjectsRecent(LoginUser user) {
         return getAllActiveOrEndedProjects(user, new SimpleOrderBySelector(ProjectsDAO.Columns.START_DATE, false));
-    }
-
-    /**
-     * Everyone can call this function.
-     * @param user requested user
-     * @param projectId project Id.
-     * @param sorter filters status. if empty, use default sorting (ID).
-     * @return result projects
-     */
-    public List<FundDTO> getSupportStatus(LoginUser user, long projectId, SimpleOrderBySelector... sorter) {
-        return getProjects(user, e -> projectQueryDAO.getSupportStatus(e, projectId, sorter), UserType.MAKER);
     }
 
     /**
@@ -109,7 +88,6 @@ public class ProjectQueryService extends Service {
     public List<ProjectQueryDTO> searchActiveProjects(LoginUser user, String projectName, SimpleOrderBySelector... sorter) {
         return getProjects(user, e -> projectQueryDAO.getActiveProjectsForName(e, projectName, sorter), UserType.values());
     }
-
 
     /**
      * Maker-only function.
@@ -156,18 +134,23 @@ public class ProjectQueryService extends Service {
         return getProjects(user, e -> projectQueryDAO.getPendingProjectsForName(e, projectName, sorter), UserType.ADMIN);
     }
 
-
     private <T> List<T> getProjects(LoginUser user, ProjectQueryFunc<T> func, UserType... permission) {
 
         return transactionManager.execute(conn -> {
 
             if (!Set.of(permission).contains(user.userType())) {
-                NotificationUtils.sendNotification(new PermissionDeniedNotification());
-                return List.of();
+                throw new PermissionDeniedException(permissionMessage(permission));
             }
 
             return func.apply(conn);
         });
+    }
+
+    // 예: "관리자만 사용할 수 있는 기능입니다.", 여러 역할이면 "메이커·관리자만 …"
+    private static String permissionMessage(UserType... permission) {
+        return Arrays.stream(permission)
+                .map(UserType::getDisplayName)
+                .collect(Collectors.joining("·")) + "만 사용할 수 있는 기능입니다.";
     }
 
     private interface ProjectQueryFunc<T> {

@@ -14,7 +14,7 @@ import java.util.List;
 
 @Getter
 @Setter
-// 프로젝트 등록 신청 요청 [REQUEST 0x11]
+// 프로젝트 등록 신청 요청 [REQUEST 0x0F]
 public class RequestProjectCreatePacket implements RequestPacket {
 
     private ProjectDTO project;

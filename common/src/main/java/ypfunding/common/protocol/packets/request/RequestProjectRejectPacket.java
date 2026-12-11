@@ -7,7 +7,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 프로젝트 거절(사유) 요청 [REQUEST 0x1A]
+// 프로젝트 거절(사유) 요청 [REQUEST 0x15]
 @Getter
 @Setter
 public class RequestProjectRejectPacket implements RequestPacket {

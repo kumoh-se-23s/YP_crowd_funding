@@ -2,6 +2,8 @@ package ypfunding.server.service;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import ypfunding.common.dto.ProjectDTO;
+import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.type.UserType;
 import ypfunding.server.auth.LoginUser;
 import ypfunding.server.exception.BusinessException;
@@ -123,5 +125,48 @@ class LikeServiceTest extends DbTestBase {
         assertThrows(BusinessException.class,
                 () -> context.getLikeService().toggle(supporter, projectId));
         assertEquals(0, countLikes(projectId));
+    }
+
+    private static ProjectDetailDTO detailOf(long projectId) {
+        ProjectDTO project = new ProjectDTO();
+        project.setProjectId(projectId);
+        ProjectDetailDTO detail = new ProjectDetailDTO();
+        detail.setProject(project);
+        return detail;
+    }
+
+    @Test
+    @DisplayName("상세 화면용 좋아요 정보는 좋아요 수와 서포터 본인이 눌렀는지를 채운다")
+    void fillLikeInfoForSupporter() {
+        long makerId = insertMaker();
+        long projectId = insertOngoingProject(makerId);
+        LoginUser liker = new LoginUser(insertSupporter("sup1"), UserType.SUPPORTER);
+        LoginUser other = new LoginUser(insertSupporter("sup2"), UserType.SUPPORTER);
+        LikeService likeService = context.getLikeService();
+        likeService.toggle(liker, projectId);
+
+        ProjectDetailDTO likerView = detailOf(projectId);
+        likeService.fillLikeInfo(liker, likerView);
+        ProjectDetailDTO otherView = detailOf(projectId);
+        likeService.fillLikeInfo(other, otherView);
+
+        assertEquals(1, likerView.getLikeCount());
+        assertTrue(likerView.isLiked());
+        assertEquals(1, otherView.getLikeCount());
+        assertFalse(otherView.isLiked());
+    }
+
+    @Test
+    @DisplayName("메이커가 보는 상세 화면에는 좋아요 수만 채우고 눌렀는지는 false다")
+    void fillLikeInfoForMaker() {
+        long makerId = insertMaker();
+        long projectId = insertOngoingProject(makerId);
+        context.getLikeService().toggle(new LoginUser(insertSupporter("sup"), UserType.SUPPORTER), projectId);
+
+        ProjectDetailDTO detail = detailOf(projectId);
+        context.getLikeService().fillLikeInfo(new LoginUser(makerId, UserType.MAKER), detail);
+
+        assertEquals(1, detail.getLikeCount());
+        assertFalse(detail.isLiked());
     }
 }

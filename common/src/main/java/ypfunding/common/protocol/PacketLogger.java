@@ -7,11 +7,9 @@ import ypfunding.common.protocol.packets.RequestPackets;
 import ypfunding.common.protocol.packets.ResponsePackets;
 import ypfunding.common.protocol.packets.ResultPackets;
 import ypfunding.common.protocol.packets.SequentialPacket;
-import ypfunding.common.protocol.packets.request.MessagePacket;
 import ypfunding.common.protocol.packets.request.RequestFundPacket;
 import ypfunding.common.protocol.packets.request.RequestLoginPacket;
 import ypfunding.common.protocol.packets.request.RequestRewardImagePacket;
-import ypfunding.common.protocol.packets.response.NotificationPacket;
 import ypfunding.common.protocol.packets.response.ResponseLoginPacket;
 import ypfunding.common.protocol.packets.result.ResultFailedPacket;
 import ypfunding.common.protocol.packets.result.ResultSuccessPacket;
@@ -110,11 +108,9 @@ public class PacketLogger {
             }
             case ResultSuccessPacket ignored -> "(바디 없음)";
             case ResultFailedPacket r -> "reason=" + r.getReason();
-            case MessagePacket r -> "message=" + r.getMessage();
             case SequentialPacket r -> "id=" + r.getId() + ", seq=" + r.getSequenceNum() + ", last=" + r.isLast()
                     + ", dataLen=" + r.getData().length;
             case RequestRewardImagePacket r -> "rewardId=" + r.getRewardId();
-            case NotificationPacket r -> "type=" + r.getNotification().getType() + ", message=" + r.getNotification().getMessage();
             default -> p.getClass().getSimpleName();
         };
     }

@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-// 카테고리·진행 상태 조회 응답 [RESPONSE 0x04]
+// 카테고리·진행 상태 조회 응답 [RESPONSE 0x03]
 @Getter
 @Setter
 public class ResponseProjectFilterPacket implements ResponsePacket {

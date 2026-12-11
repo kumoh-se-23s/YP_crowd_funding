@@ -10,7 +10,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-// 리워드 목록 응답 [RESPONSE 0x06]
+// 리워드 목록 응답 [RESPONSE 0x05]
 // 후원 신청 화면과 동시성 시연에서 남은 수량을 보여줘야 해서 RewardDTO 대신 RewardStatusDTO(남은 수량 포함)를 담는다
 @Getter
 @Setter

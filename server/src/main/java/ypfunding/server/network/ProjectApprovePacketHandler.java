@@ -2,7 +2,7 @@ package ypfunding.server.network;
 
 import ypfunding.common.protocol.packets.request.RequestProjectApprovePacket;
 
-// 프로젝트 승인 핸들러 [REQUEST 0x19 → RESULT]
+// 프로젝트 승인 핸들러 [REQUEST 0x14 → RESULT]
 public class ProjectApprovePacketHandler implements RequestHandler<RequestProjectApprovePacket> {
 
     @Override

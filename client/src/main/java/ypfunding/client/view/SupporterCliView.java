@@ -129,7 +129,7 @@ public class SupporterCliView {
     // 2. 프로젝트 검색·필터 및 정렬
     // =========================================================================
 
-    // 명세서: 0x07 프로젝트명 검색(진행 중만)과 0x08 카테고리·진행 상태 조회가 서로 다른 기능이라 하위 메뉴로 나눈다
+    // 명세서: 0x06 프로젝트명 검색(진행 중만)과 0x07 카테고리·진행 상태 조회가 서로 다른 기능이라 하위 메뉴로 나눈다
     private void searchProjects() {
         ConsoleIO.clearScreen();
         ConsoleIO.printTitle("프로젝트 검색·필터");
@@ -146,7 +146,7 @@ public class SupporterCliView {
         }
     }
 
-    // 0x07 PROJECT_SEARCH: 진행 중인 프로젝트를 이름으로 찾는다
+    // 0x06 PROJECT_SEARCH: 진행 중인 프로젝트를 이름으로 찾는다
     private void searchByName() {
         String keyword = ConsoleIO.readLine("· 프로젝트명 (전체는 엔터) : ");
         SupporterSortType sortType = selectSortType();
@@ -174,7 +174,7 @@ public class SupporterCliView {
         }
     }
 
-    // 0x08 PROJECT_FILTER: 카테고리와 진행 상태(전체 / 진행 중 / 마감)로 거른다
+    // 0x07 PROJECT_FILTER: 카테고리와 진행 상태(전체 / 진행 중 / 마감)로 거른다
     private void filterByCategory() {
         Category category = selectCategoryOrAll();
         ProgressFilter progress = selectProgress();

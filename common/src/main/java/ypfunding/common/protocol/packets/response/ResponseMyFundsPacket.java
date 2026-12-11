@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 내 후원 내역 응답 [RESPONSE 0x08]
+// 내 후원 내역 응답 [RESPONSE 0x06]
 // fundId(유효한 후원만)와 canceledFundId(취소만)는 null일 수 있어 값 유무를 먼저 쓴다
 @Getter
 @Setter

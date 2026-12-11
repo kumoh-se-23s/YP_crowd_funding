@@ -3,7 +3,7 @@ package ypfunding.server.network;
 import ypfunding.common.protocol.packets.request.RequestLikeTogglePacket;
 import ypfunding.common.protocol.packets.response.ResponseLikeTogglePacket;
 
-// 좋아요 토글 핸들러 [REQUEST 0x10 → RESPONSE 0x09]
+// 좋아요 토글 핸들러 [REQUEST 0x0E → RESPONSE 0x07]
 public class LikeTogglePacketHandler implements RequestHandler<RequestLikeTogglePacket> {
 
     @Override

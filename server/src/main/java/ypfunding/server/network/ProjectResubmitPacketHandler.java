@@ -5,7 +5,7 @@ import ypfunding.common.protocol.packets.request.RequestProjectResubmitPacket;
 
 import java.util.Map;
 
-// 반려 프로젝트 재신청 핸들러 [REQUEST 0x12 → RESULT]
+// 반려 프로젝트 재신청 핸들러 [REQUEST 0x10 → RESULT]
 public class ProjectResubmitPacketHandler implements RequestHandler<RequestProjectResubmitPacket> {
 
     @Override

@@ -1,6 +1,5 @@
 package ypfunding.server.persistence.dao;
 
-import ypfunding.common.dto.FundDTO;
 import ypfunding.common.dto.ProjectQueryDTO;
 import ypfunding.common.type.ApprovalStatus;
 import ypfunding.common.type.Category;
@@ -9,7 +8,6 @@ import ypfunding.common.util.DateTimeUtil;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
 import ypfunding.server.persistence.dao.dynamicsql.col.*;
 import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
-import ypfunding.server.persistence.dao.dynamicsql.condition.Condition;
 import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticConditionOperator;
 import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticOperator;
 import ypfunding.server.persistence.dao.dynamicsql.op.SetConditionOperator;
@@ -46,7 +44,6 @@ public class ProjectQueryDAO extends DAO {
             return name;
         }
     }
-
 
     // =================================================================
     // 1. CREATE SECTION
@@ -144,7 +141,6 @@ public class ProjectQueryDAO extends DAO {
         DirectReferenceTable cteProjects = new DirectReferenceTable(Tables.PROJECTS);
 
         PredefinedReferenceTable cteRewardStatus = new PredefinedReferenceTable(createRewardStatusSQLBuilder());
-
 
         ValueExpressionToken progressExpression = new ValueExpressionToken(
                 new BuiltinFunctionToken(BuiltinFunctions.SUM,
@@ -289,28 +285,12 @@ public class ProjectQueryDAO extends DAO {
     // 2. READ SECTION
     // =================================================================
 
-
-    public List<ProjectQueryDTO> getProject(Connection conn, long projectId) throws SQLException {
-
-        List<ProjectQueryDTO> result = new ArrayList<>();
-        try (ResultSet rs = createProjectStatusSQLBuilder()
-                .addCondition(new BasicCondition(new ColumnValueToken(ProjectsDAO.Columns.PROJECT_ID), ArithmeticConditionOperator.EQ, new UserValueToken(projectId)))
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
     public final List<ProjectQueryDTO> getActiveOrEndedProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
         return getActiveOrEndedProjectsForName(conn, "", sorter);
     }
 
     public List<ProjectQueryDTO> getActiveOrEndedProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
         return queryActiveOrEndedProjects(conn, projectName, sorter);
-    }
-    public final List<ProjectQueryDTO> getActiveProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
-        return getActiveProjectsForName(conn, "", sorter);
     }
 
     public List<ProjectQueryDTO> getActiveProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
@@ -333,14 +313,6 @@ public class ProjectQueryDAO extends DAO {
         return queryFilteredEndedProjects(conn, projectName, category, sorter);
     }
 
-    public final List<ProjectQueryDTO> getFailedProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
-        return getFailedProjectsForName(conn, "", sorter);
-    }
-
-    public List<ProjectQueryDTO> getFailedProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
-        return queryFailedProjects(conn, projectName, sorter);
-    }
-
     public final List<ProjectQueryDTO> getMyProjects(Connection conn, long userId, ApprovalStatus approvalStatus, ProjectFundingStatus fundingStatus, SimpleOrderBySelector... sorter) throws SQLException {
         return getMyProjectsForName(conn, userId, "", approvalStatus, fundingStatus, sorter);
     }
@@ -357,40 +329,12 @@ public class ProjectQueryDAO extends DAO {
         return queryPendingProjects(conn, projectName, sorter);
     }
 
-    public final List<FundDTO> getSupportStatus(Connection conn, long projectId, SimpleOrderBySelector... sorter) throws SQLException {
-        return querySupportStatus(conn, projectId, sorter);
-    }
-
     public final List<ProjectQueryDTO> getAllProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
         return getAllProjectsForName(conn, "", sorter);
     }
 
     public List<ProjectQueryDTO> getAllProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
         return queryAllProjects(conn, projectName, sorter);
-    }
-
-    public final List<ProjectQueryDTO> getSuccessProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
-        return getSuccessProjectsForName(conn, "", sorter);
-    }
-
-    public List<ProjectQueryDTO> getSuccessProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
-        return querySuccessProjects(conn, projectName, sorter);
-    }
-
-    public final List<ProjectQueryDTO> getRejectedProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
-        return getRejectedProjectsForName(conn, "", sorter);
-    }
-
-    public List<ProjectQueryDTO> getRejectedProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
-        return queryRejectedProjects(conn, projectName, sorter);
-    }
-
-    public final List<ProjectQueryDTO> getEndedProjects(Connection conn, SimpleOrderBySelector... sorter) throws SQLException {
-        return getEndedProjectsForName(conn, "", sorter);
-    }
-
-    public List<ProjectQueryDTO> getEndedProjectsForName(Connection conn, String projectName, SimpleOrderBySelector... sorter) throws SQLException {
-        return queryEndedProjects(conn, projectName, sorter);
     }
 
     private List<ProjectQueryDTO> queryActiveOrEndedProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
@@ -417,57 +361,6 @@ public class ProjectQueryDAO extends DAO {
                 .execute(conn)) {
             while (rs.next()) {
                 result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
-
-    private List<ProjectQueryDTO> queryFailedProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
-        List<ProjectQueryDTO> result = new ArrayList<>();
-        try (ResultSet rs = createProjectStatusSQLBuilder()
-                .addCondition(createProjectApprovalStatusCondition(ApprovalStatus.APPROVED))
-                .addCondition(createEndedCondition(true))
-                .addCondition(createProjectProgressCondition(false))
-                .addCondition(createTitlePatternCondition(projectName))
-                .orderBy(sorter)
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
-
-    private List<ProjectQueryDTO> querySuccessProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
-        List<ProjectQueryDTO> result = new ArrayList<>();
-        try (ResultSet rs = createProjectStatusSQLBuilder()
-                .addCondition(createProjectApprovalStatusCondition(ApprovalStatus.APPROVED))
-                .addCondition(createEndedCondition(true))
-                .addCondition(createProjectProgressCondition(true))
-                .addCondition(createTitlePatternCondition(projectName))
-                .orderBy(sorter)
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
-    private List<FundDTO> querySupportStatus(Connection connection, long projectId, OrderBySelector... sorter) throws SQLException {
-        List<FundDTO> result = new ArrayList<>();
-        try (ResultSet rs = SQLSelect.allColumns(Tables.FUNDS)
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(FundsDAO.Columns.PROJECT_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(projectId)
-                ))
-                .orderBy(sorter)
-                .execute(connection)) {
-            while (rs.next()) {
-                result.add(FundsDAO.toDTO(rs));
             }
         }
         return result;
@@ -503,22 +396,6 @@ public class ProjectQueryDAO extends DAO {
         return result;
     }
 
-    private List<ProjectQueryDTO> queryEndedProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
-        List<ProjectQueryDTO> result = new ArrayList<>();
-        try (ResultSet rs = createProjectStatusSQLBuilder()
-                .addCondition(createProjectApprovalStatusCondition(ApprovalStatus.APPROVED))
-                .addCondition(createEndedCondition(true))
-                .addCondition(createTitlePatternCondition(projectName))
-                .orderBy(sorter)
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
-
     private List<ProjectQueryDTO> queryPendingProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
         List<ProjectQueryDTO> result = new ArrayList<>();
         try (ResultSet rs = createProjectStatusSQLBuilder()
@@ -532,22 +409,6 @@ public class ProjectQueryDAO extends DAO {
         }
         return result;
     }
-
-
-    private List<ProjectQueryDTO> queryRejectedProjects(Connection conn, String projectName, OrderBySelector... sorter) throws SQLException {
-        List<ProjectQueryDTO> result = new ArrayList<>();
-        try (ResultSet rs = createProjectStatusSQLBuilder()
-                .addCondition(createProjectApprovalStatusCondition(ApprovalStatus.REJECTED))
-                .addCondition(createTitlePatternCondition(projectName))
-                .orderBy(sorter)
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
 
     private List<ProjectQueryDTO> queryMyProjects(Connection conn, long userId, String projectName, ApprovalStatus approvalStatus, ProjectFundingStatus fundingStatus, SimpleOrderBySelector... sorter) throws SQLException {
         List<ProjectQueryDTO> result = new ArrayList<>();
@@ -596,7 +457,6 @@ public class ProjectQueryDAO extends DAO {
         );
     }
 
-
     private BasicCondition createProjectFundingStatusCondition(ProjectFundingStatus fundingStatus) {
         return new BasicCondition(
                 new ColumnValueToken(Columns.PROJECT_FUND_STATUS),
@@ -622,14 +482,6 @@ public class ProjectQueryDAO extends DAO {
                 new UserValueToken(projectName.isEmpty() ? "%" : "%" + projectName + "%"));
     }
 
-    private BasicCondition createProjectProgressCondition(boolean isSuccess) {
-        return new BasicCondition(
-                new ColumnValueToken(Columns.PROJECT_FUND_PROGRESS),
-                isSuccess ? ArithmeticConditionOperator.GE : ArithmeticConditionOperator.LT,
-                new UserValueToken(1)
-        );
-    }
-
     private ProjectQueryDTO toDTO(ResultSet rs) throws SQLException {
         ProjectQueryDTO dto = new ProjectQueryDTO();
         dto.setProjectId(rs.getLong(ProjectsDAO.Columns.PROJECT_ID.toString()));
@@ -653,10 +505,8 @@ public class ProjectQueryDAO extends DAO {
     // 3. UPDATE SECTION
     // =================================================================
 
-
     // =================================================================
     // 4. DELETE SECTION
     // =================================================================
-
 
 }

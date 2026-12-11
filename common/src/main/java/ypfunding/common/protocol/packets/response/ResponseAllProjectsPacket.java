@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 전체 프로젝트 현황 응답 [RESPONSE 0x0E]
+// 전체 프로젝트 현황 응답 [RESPONSE 0x0B]
 @Getter
 @Setter
 public class ResponseAllProjectsPacket implements ResponsePacket {

@@ -7,7 +7,7 @@ import ypfunding.common.protocol.packets.ResponsePacket;
 
 import java.nio.ByteBuffer;
 
-// 좋아요 토글 응답 [RESPONSE 0x09]
+// 좋아요 토글 응답 [RESPONSE 0x07]
 @Getter
 @Setter
 public class ResponseLikeTogglePacket implements ResponsePacket {

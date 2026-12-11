@@ -2,7 +2,7 @@ package ypfunding.server.network;
 
 import ypfunding.common.protocol.packets.request.RequestImageChunkPacket;
 
-// 리워드 이미지 업로드 조각 핸들러 [REQUEST 0x1E → 응답 없음]
+// 리워드 이미지 업로드 조각 핸들러 [REQUEST 0x17 → 응답 없음]
 public class ImageUploadPacketHandler implements RequestHandler<RequestImageChunkPacket> {
     @Override
     public void handle(RequestEvent event, RequestImageChunkPacket packet) {

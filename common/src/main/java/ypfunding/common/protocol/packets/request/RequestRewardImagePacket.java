@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
 
 @Getter
 @Setter
-// 리워드 이미지 다운로드 요청 [REQUEST 0x1F]
+// 리워드 이미지 다운로드 요청 [REQUEST 0x18]
 public class RequestRewardImagePacket implements RequestPacket {
     private long rewardId;
 

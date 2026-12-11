@@ -6,7 +6,7 @@ import ypfunding.common.protocol.packets.response.ResponseMyFundsPacket;
 
 import java.util.List;
 
-// 내 후원 내역 핸들러 [REQUEST 0x0E → RESPONSE 0x08]
+// 내 후원 내역 핸들러 [REQUEST 0x0C → RESPONSE 0x06]
 public class MyFundsPacketHandler implements RequestHandler<RequestMyFundsPacket> {
 
     @Override

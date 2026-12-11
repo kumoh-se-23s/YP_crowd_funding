@@ -2,7 +2,6 @@ package ypfunding.common.parallel;
 
 import ypfunding.common.util.LogUtil;
 
-import java.io.Closeable;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,17 +47,6 @@ public class ThreadPool implements AutoCloseable {
                 }
             });
             pool[i].start();
-        }
-    }
-
-    public synchronized void waitIdle() {
-        while (!tasks.isEmpty() || runningTaskCount.get() > 0) {
-            try {
-                wait();
-            } catch (InterruptedException _) {
-                Thread.currentThread().interrupt();
-                return;
-            }
         }
     }
 

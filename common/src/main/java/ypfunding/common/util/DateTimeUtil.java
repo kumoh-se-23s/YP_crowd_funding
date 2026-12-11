@@ -14,11 +14,6 @@ public class DateTimeUtil {
     //화면 표시용 날짜 형식
     private static final DateTimeFormatter DISPLAY_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
-    //target이 now보다 이전인지 반환
-    public static boolean isPast(LocalDateTime target, LocalDateTime now) {
-        return target.isBefore(now);
-    }
-
     //날짜+시간을 화면표시용으로 변환
     public static String formatDateTime(LocalDateTime dateTime) {
         if(dateTime == null)

@@ -5,10 +5,8 @@ import ypfunding.common.dto.ImageDTO;
 import ypfunding.common.dto.ProjectDTO;
 import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.dto.RejectDTO;
-import ypfunding.common.dto.ReviewDTO;
 import ypfunding.common.dto.RewardDTO;
 import ypfunding.common.type.ApprovalStatus;
-import ypfunding.common.type.Category;
 import ypfunding.server.auth.LoginUser;
 import ypfunding.server.exception.BusinessException;
 import ypfunding.server.exception.PermissionDeniedException;
@@ -37,12 +35,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 public class ProjectService extends Service {
 
@@ -189,26 +185,6 @@ public class ProjectService extends Service {
         });
     }
 
-    /**
-     * 특정 프로젝트의 리뷰 목록을 최신순으로 조회한다.
-     *
-     * @param loginUser 요청한 로그인 사용자
-     * @param projectId 조회할 프로젝트 ID
-     * @return 최신순 리뷰 DTO 목록
-     */
-    public List<ReviewDTO> getProjectReviews(LoginUser loginUser, long projectId) {
-
-        validateProjectId(projectId);
-
-        return transactionManager.execute(conn -> {
-            ProjectDTO project = findProjectOrThrow(conn, projectId);
-
-            validateProjectViewPermission(loginUser, project, true);
-
-            return reviewsDAO.findAll(conn, projectId);
-        });
-    }
-
     // =================================================================
     // 2. 권한 및 상태 검증 메서드 (Auth & State Validation)
     // =================================================================
@@ -293,25 +269,6 @@ public class ProjectService extends Service {
         }
         if (projectDTO.getCategoryName() == null) {
             throw new BusinessException("프로젝트 카테고리를 선택해 주세요.");
-        }
-    }
-
-    private void validateCategories(List<Category> categories) {
-        if (categories == null
-                || categories.size() < DomainRules.MIN_CATEGORIES_PER_PROJECT
-                || categories.size() > DomainRules.MAX_CATEGORIES_PER_PROJECT) {
-            throw new BusinessException(String.format("카테고리는 %d개 이상 %d개 이하로 선택해야 합니다.",
-                    DomainRules.MIN_CATEGORIES_PER_PROJECT, DomainRules.MAX_CATEGORIES_PER_PROJECT));
-        }
-
-        Set<Category> uniqueCategories = new HashSet<>();
-        for (Category category : categories) {
-            if (category == null) {
-                throw new BusinessException("유효하지 않은 카테고리가 포함되어 있습니다.");
-            }
-            if (!uniqueCategories.add(category)) {
-                throw new BusinessException("중복된 카테고리를 선택할 수 없습니다: " + category);
-            }
         }
     }
 

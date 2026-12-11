@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-
 public class FundingStatusService extends Service {
     private final ProjectQueryDAO projectQueryDAO;
     private final FundingStatusDAO fundingStatusDAO;
@@ -26,19 +25,6 @@ public class FundingStatusService extends Service {
         super(transactionManager);
         this.projectQueryDAO = projectQueryDAO;
         this.fundingStatusDAO = fundingStatusDAO;
-    }
-
-    //메이커 본인 프로젝트 전체의 펀딩 현황 (프로젝트 ID 순)
-    public List<FundingStatusDTO> getMyFundingStatuses(LoginUser maker) {
-        UserUtils.assertMaker(maker);
-
-        return transactionManager.execute(conn -> {
-            List<FundingStatusDTO> result = new ArrayList<>();
-            for (ProjectQueryDTO project : findMyProjects(conn, maker)) {
-                result.add(toFundingStatus(conn, project));
-            }
-            return result;
-        });
     }
 
     //프로젝트 하나의 펀딩 현황 (CLI용)

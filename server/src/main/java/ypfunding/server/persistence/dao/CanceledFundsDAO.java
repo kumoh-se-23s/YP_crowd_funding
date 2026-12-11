@@ -1,14 +1,10 @@
 package ypfunding.server.persistence.dao;
 
 import ypfunding.common.dto.CanceledFundDTO;
-import ypfunding.common.dto.FundDTO;
-import ypfunding.server.exception.DuplicateFundException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 
 public class CanceledFundsDAO extends DAO{
     public enum Columns implements ColumnsEnum{
@@ -29,16 +25,6 @@ public class CanceledFundsDAO extends DAO{
         public String toString() {
             return name;
         }
-    }
-
-    public void fillDataFromResultSet(CanceledFundDTO dto, ResultSet rs) throws SQLException {
-        dto.setCanceledFundId(rs.getLong(Columns.CANCELED_FUND_ID.toString()));
-        dto.setUserId(rs.getLong(Columns.USER_ID.toString()));
-        dto.setProjectId(rs.getLong(Columns.PROJECT_ID.toString()));
-        dto.setRewardId(rs.getLong(Columns.REWARD_ID.toString()));
-        dto.setQuantity(rs.getLong(Columns.QUANTITY.toString()));
-        dto.setContent(rs.getString(Columns.CONTENT.toString()));
-        dto.setCancelDate(rs.getObject(Columns.CANCELED_DATE.toString(), LocalDateTime.class));
     }
 
     // =================================================================
@@ -69,7 +55,6 @@ public class CanceledFundsDAO extends DAO{
     // =================================================================
     // 3. UPDATE SECTION
     // =================================================================
-
 
     // =================================================================
     // 4. DELETE SECTION

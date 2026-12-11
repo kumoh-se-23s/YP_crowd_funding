@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-// 반려 프로젝트 재신청 요청 [REQUEST 0x12]
+// 반려 프로젝트 재신청 요청 [REQUEST 0x10]
 @Getter
 @Setter
 public class RequestProjectResubmitPacket implements RequestPacket {

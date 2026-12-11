@@ -40,6 +40,9 @@ public final class TestSchema {
     /** "DROP TABLE IF EXISTS 테이블명" 에서 테이블명을 뽑는 패턴 */
     private static final Pattern DROP_TABLE =
             Pattern.compile("^DROP\\s+TABLE\\s+IF\\s+EXISTS\\s+`?(\\w+)`?$", Pattern.CASE_INSENSITIVE);
+    // 앞줄에 주석이 붙어 있어도 찾도록 줄 단위(MULTILINE)로 본다
+    private static final Pattern CREATE_TABLE =
+            Pattern.compile("^CREATE\\s+TABLE\\s+`?(\\w+)`?", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
 
     /** schema.sql 안에 있으면 안 되는 문장 (다른 스키마로 바뀌거나 스키마가 지워짐) */
     private static final Pattern FORBIDDEN =
@@ -67,6 +70,7 @@ public final class TestSchema {
         List<String> statements = loadStatements();
 
         List<String> tables = new ArrayList<>();
+        List<String> createdTables = new ArrayList<>();
         for (String sql : statements) {
             if (FORBIDDEN.matcher(sql).find()) {
                 throw new IllegalStateException("schema.sql에 USE / CREATE DATABASE 같은 문장이 있으면 안 됩니다: " + firstLine(sql));
@@ -75,7 +79,13 @@ public final class TestSchema {
             if (m.find()) {
                 tables.add(m.group(1));
             }
+            Matcher c = CREATE_TABLE.matcher(sql);
+            if (c.find()) {
+                createdTables.add(c.group(1).toLowerCase());
+            }
         }
+        // 옛 테이블을 지우려고 DROP만 남겨 둔 테이블(예: category)은 비우기 대상에서 뺀다
+        tables.removeIf(table -> !createdTables.contains(table.toLowerCase()));
 
         tx.execute(conn -> {
             requireTestDatabase(conn);

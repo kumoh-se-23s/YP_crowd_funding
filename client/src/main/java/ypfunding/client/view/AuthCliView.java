@@ -17,9 +17,9 @@ import ypfunding.common.protocol.packets.result.ResultSuccessPacket;
 import java.util.concurrent.TimeoutException;
 
 /**
- * 비로그인 메뉴 및 마이페이지 개인정보·비밀번호 수정 담당
+ * 비로그인 메뉴 및 마이페이지 개인정보·비밀번호 수정
  * - LOGIN(0x00), LOGOUT(0x02)
- * - SIGNUP(0x01), PROFILE_UPDATE(0x04), PASSWORD_CHANGE(0x05)
+ * - SIGNUP(0x01), PROFILE_UPDATE(0x03), PASSWORD_CHANGE(0x04)
  */
 public class AuthCliView {
 
@@ -41,7 +41,7 @@ public class AuthCliView {
         ConsoleIO.printDoubleLine();
         System.out.println(" 1. 로그인");
         System.out.println(" 2. 회원가입 (서포터 전용)");
-//        System.out.println(" 3. 리워드 동시 신청 (제공 수량 동시성 제어)"); //TODO: 필요 따라 주석해제
+//        System.out.println(" 3. 리워드 동시 신청 (제공 수량 동시성 제어)");
         System.out.println(" 0. 프로그램 종료");
         ConsoleIO.printSingleLine();
 
@@ -89,7 +89,7 @@ public class AuthCliView {
 
     /**
      * 로그아웃 [REQUEST 0x02 -> RESULT SUCCESS / FAILED]
-     * 서버 응답과 상관없이 화면은 로그아웃하고, 결과 문구는 하나로 통일한다
+     * 서버 응답과 상관없이 화면은 로그아웃하고, 결과 문구는 하나로 통일
      */
     public void logout() {
         try {
@@ -121,7 +121,7 @@ public class AuthCliView {
     }
 
     /**
-     * 동시성 시연 메뉴 진입 (D 담당 ConcurrencyCliRunner 연결용)
+     * 동시성 시연 메뉴 진입 (ConcurrencyCliRunner 연결용)
      */
     private void handleConcurrencyDemo() {
         new ConcurrencyCliRunner().run();
@@ -156,7 +156,7 @@ public class AuthCliView {
     }
 
     /**
-     * 이름 및 주소(배송지) 변경 [REQUEST 0x04 -> RESULT]
+     * 이름 및 주소(배송지) 변경 [REQUEST 0x03 -> RESULT]
      * 변경 성공 시 ClientSession의 이름·주소도 즉시 갱신
      */
     private void updateNameAndAddress() {
@@ -179,7 +179,7 @@ public class AuthCliView {
     }
 
     /**
-     * 비밀번호 변경 [REQUEST 0x05 -> RESULT]
+     * 비밀번호 변경 [REQUEST 0x04 -> RESULT]
      */
     private void updatePassword() {
         String currentPassword = ConsoleIO.readNonBlankString("· 현재 비밀번호 입력 : ");

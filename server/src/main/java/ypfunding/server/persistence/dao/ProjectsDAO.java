@@ -23,7 +23,6 @@ import java.util.List;
 
 public class ProjectsDAO extends DAO {
 
-
     public enum Columns implements ColumnsEnum {
         PROJECT_ID("project_id"),
         USER_ID("user_id"),
@@ -106,29 +105,6 @@ public class ProjectsDAO extends DAO {
         }
     }
 
-    /**
-     * UserId 기반 프로젝트 조회 기능
-     * @param conn   커넥션
-     * @param userId 메이커 사용자 ID
-     * @return 프로젝트 DTO 목록
-     * @throws SQLException DB 오류 발생 시
-     */
-    public List<ProjectDTO> findByUserId(Connection conn, long userId) throws SQLException {
-        List<ProjectDTO> result = new ArrayList<>();
-        try (ResultSet rs = SQLSelect.allColumns(new DirectReferenceTable(Tables.PROJECTS))
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(Columns.USER_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(userId)))
-                .orderBy(new SimpleOrderBySelector(Columns.PROJECT_ID, false))
-                .execute(conn)) {
-            while (rs.next()) {
-                result.add(toDTO(rs));
-            }
-        }
-        return result;
-    }
-
     //전체 조회 기능
     public List<ProjectDTO> getAllProjects(Connection conn) throws SQLException {
 
@@ -159,7 +135,6 @@ public class ProjectsDAO extends DAO {
         }
         return result;
     }
-
 
     public List<ProjectDTO> getDisplayedProjects(Connection conn) throws SQLException{
         return getDisplayedProjects(conn, new SimpleOrderBySelector(Columns.PROJECT_ID,  true));
@@ -256,6 +231,5 @@ public class ProjectsDAO extends DAO {
                 .addCondition(new BasicCondition(new UserValueToken(projectId), ArithmeticConditionOperator.EQ, new ColumnValueToken(Columns.PROJECT_ID)))
                 .execute(conn);
     }
-
 
 }

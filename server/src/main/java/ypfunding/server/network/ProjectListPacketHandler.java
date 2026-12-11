@@ -6,7 +6,7 @@ import ypfunding.common.protocol.packets.response.ResponseProjectListPacket;
 
 import java.util.List;
 
-// 프로젝트 목록 핸들러 [REQUEST 0x06 → RESPONSE 0x02]
+// 프로젝트 목록 핸들러 [REQUEST 0x05 → RESPONSE 0x01]
 public class ProjectListPacketHandler implements RequestHandler<RequestProjectListPacket> {
 
     @Override

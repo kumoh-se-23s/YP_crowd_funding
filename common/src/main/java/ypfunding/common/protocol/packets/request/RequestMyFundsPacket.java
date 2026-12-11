@@ -4,7 +4,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 내 후원 내역 요청 [REQUEST 0x0E]
+// 내 후원 내역 요청 [REQUEST 0x0C]
 // 보낼 데이터 없음 (서버가 로그인 정보로 사용자를 확인한다)
 public class RequestMyFundsPacket implements RequestPacket {
 

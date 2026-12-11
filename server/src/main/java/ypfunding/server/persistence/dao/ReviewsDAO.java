@@ -3,15 +3,9 @@ package ypfunding.server.persistence.dao;
 import ypfunding.common.dto.ReviewDTO;
 import ypfunding.server.exception.DuplicateReviewException;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLDelete;
-import ypfunding.server.persistence.dao.dynamicsql.builder.SQLInsert;
-import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
 import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
 import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticConditionOperator;
-import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTable;
-import ypfunding.server.persistence.dao.dynamicsql.table.JoinType;
-import ypfunding.server.persistence.dao.dynamicsql.table.JoinedTable;
 import ypfunding.server.persistence.dao.dynamicsql.token.ColumnValueToken;
-import ypfunding.server.persistence.dao.dynamicsql.token.TableRefColumnToken;
 import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 
 import java.sql.Connection;
@@ -39,10 +33,6 @@ public class ReviewsDAO extends DAO {
         public String toString() {
             return name;
         }
-    }
-
-    public void fillDataFromResultSet(ReviewDTO dto, ResultSet rs) {
-        //TODO
     }
 
     // =================================================================
@@ -96,27 +86,6 @@ public class ReviewsDAO extends DAO {
             }
         }
         return result;
-    }
-    /**
-     * 특정 후원(fund_id)에 대한 리뷰가 존재하는지 단건 조회한다.
-     *
-     * @param conn   커넥션
-     * @param fundId 후원 ID
-     * @return 리뷰 DTO (없으면 null)
-     * @throws SQLException DB 오류 발생 시
-     */
-    public ReviewDTO findByFundId(Connection conn, long fundId) throws SQLException {
-        try (ResultSet rs = SQLSelect.allColumns(new DirectReferenceTable(Tables.REVIEWS))
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(Columns.FUND_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(fundId)))
-                .execute(conn)) {
-            if (rs.next()) {
-                return toDTO(rs);
-            }
-            return null;
-        }
     }
 
     private ReviewDTO toDTO(ResultSet rs) throws SQLException {

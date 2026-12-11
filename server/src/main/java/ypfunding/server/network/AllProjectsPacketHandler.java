@@ -8,7 +8,7 @@ import ypfunding.server.persistence.dao.dynamicsql.col.SimpleOrderBySelector;
 
 import java.util.List;
 
-// 전체 프로젝트 현황 핸들러 [REQUEST 0x1B → RESPONSE 0x0E]
+// 전체 프로젝트 현황 핸들러 [REQUEST 0x16 → RESPONSE 0x0B]
 public class AllProjectsPacketHandler implements RequestHandler<RequestAllProjectsPacket> {
 
     @Override

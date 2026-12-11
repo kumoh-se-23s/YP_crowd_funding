@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 프로젝트 상세 응답 [RESPONSE 0x05]
+// 프로젝트 상세 응답 [RESPONSE 0x04]
 @Getter
 @Setter
 public class ResponseProjectDetailPacket implements ResponsePacket {

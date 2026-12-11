@@ -10,7 +10,7 @@ import ypfunding.server.service.ProjectQueryService;
 
 import java.util.List;
 
-// 카테고리·진행 상태 조회 핸들러 [REQUEST 0x08 → RESPONSE 0x04]
+// 카테고리·진행 상태 조회 핸들러 [REQUEST 0x07 → RESPONSE 0x03]
 public class ProjectFilterPacketHandler implements RequestHandler<RequestProjectFilterPacket> {
 
     @Override

@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 
 
 @Getter @Setter
-// 개인 정보 수정 요청 [REQUEST 0x04]
+// 개인 정보 수정 요청 [REQUEST 0x03]
 public class RequestProfileUpdatePacket implements RequestPacket {
 
     private String name;

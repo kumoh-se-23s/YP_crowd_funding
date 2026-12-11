@@ -4,7 +4,7 @@ import ypfunding.common.dto.ProjectDetailDTO;
 import ypfunding.common.protocol.packets.request.RequestProjectDetailPacket;
 import ypfunding.common.protocol.packets.response.ResponseProjectDetailPacket;
 
-// 프로젝트 상세 핸들러 [REQUEST 0x09 → RESPONSE 0x05]
+// 프로젝트 상세 핸들러 [REQUEST 0x08 → RESPONSE 0x04]
 public class ProjectDetailPacketHandler implements RequestHandler<RequestProjectDetailPacket> {
 
     @Override

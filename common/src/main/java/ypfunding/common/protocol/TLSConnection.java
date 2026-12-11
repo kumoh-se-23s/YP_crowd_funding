@@ -7,7 +7,6 @@ import ypfunding.common.util.LogUtil;
 
 import java.nio.channels.CancelledKeyException;
 import java.util.*;
-import java.util.concurrent.TimeoutException;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLEngineResult.HandshakeStatus;
@@ -71,36 +70,8 @@ public class TLSConnection implements AutoCloseable {
         selectionKey.selector().wakeup();
     }
 
-    public int sendPacketCount() {
-        return sendPacketQueue.size();
-    }
-
     public RawPacketTemp popReceivedPacket() {
         return receivedPacketQueue.poll();
-    }
-
-    /**
-     * 소비자가 하나라는 전제 (peek 후 poll). 타입이 다르면 패킷을 버리지 않고 null.
-     */
-    public <P extends Packet> P popReceivedPacket(Class<P> packetClass) {
-        RawPacketTemp temp;
-        while ((temp = receivedPacketQueue.peek()) != null) {
-
-            if (temp.packetClass() == packetClass) {
-                receivedPacketQueue.poll();
-                try {
-                    P packet = PacketManager.createPacket(packetClass);
-                    packet.decode(temp.payload());
-                    return packet;
-                } catch (IOException | RuntimeException e) {
-                    LogUtil.logError("Error decoding packet: " + e.getMessage());
-                    continue;                                   // 다음 항목으로 (return null 금지)
-                }
-            }
-
-            return null;                                        // 다른 종류: 큐는 건드리지 않음 (clear 금지)
-        }
-        return null;
     }
 
     public RawPacketTemp awaitPacket(long timeoutMs) throws InterruptedException {
@@ -235,7 +206,7 @@ public class TLSConnection implements AutoCloseable {
                         break;
                     }
                     if (r.getStatus() == SSLEngineResult.Status.OK
-                        && r.bytesConsumed() == 0 && r.bytesProduced() == 0) {
+                            && r.bytesConsumed() == 0 && r.bytesProduced() == 0) {
                         throw new IOException("wrap made no progress");
                     }
                 }
@@ -437,24 +408,6 @@ public class TLSConnection implements AutoCloseable {
             }
         }
         startHandshake();
-    }
-
-    /**
-     * 앱 스레드: 해당 타입의 패킷이 올 때까지 대기.
-     */
-    public <P extends Packet> P awaitPacket(Class<P> cls, long timeoutMs)
-            throws InterruptedException, TimeoutException {
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
-        synchronized (recvLock) {
-            while (true) {
-                P p = popReceivedPacket(cls);              // 먼저 확인 (도착 후 대기 시작해도 안전)
-                if (p != null) return p;
-                if (closed.get()) throw new IllegalStateException("Connection closed");
-                long leftMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
-                if (leftMs <= 0) throw new TimeoutException("Connection timed out");
-                recvLock.wait(leftMs);
-            }
-        }
     }
 
     public boolean hasReceivedPackets() {

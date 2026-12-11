@@ -40,7 +40,7 @@ final class SupporterSorts {
         return switch (sortType) {
             case AMOUNT -> new SimpleOrderBySelector(AliasColumns.PROJECT_SOLD_PRICE, ascending);
             case ENDSOON -> new SimpleOrderBySelector(ProjectsDAO.Columns.END_DATE, ascending);
-            case LATEST, LIKES -> new SimpleOrderBySelector(ProjectsDAO.Columns.START_DATE, false);
+            case LATEST -> new SimpleOrderBySelector(ProjectsDAO.Columns.START_DATE, false);
         };
     }
 }

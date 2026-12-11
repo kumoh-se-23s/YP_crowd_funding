@@ -9,7 +9,7 @@ import ypfunding.server.service.ProjectQueryService;
 
 import java.util.List;
 
-// 내 프로젝트 목록·검색 핸들러 [REQUEST 0x15 → RESPONSE 0x0A]
+// 내 프로젝트 목록·검색 핸들러 [REQUEST 0x11 → RESPONSE 0x08]
 public class MyProjectsPacketHandler implements RequestHandler<RequestMyProjectsPacket> {
 
     @Override

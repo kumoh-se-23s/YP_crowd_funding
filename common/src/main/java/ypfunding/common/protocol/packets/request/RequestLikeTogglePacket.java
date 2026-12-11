@@ -6,7 +6,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 좋아요 토글 요청 [REQUEST 0x10]
+// 좋아요 토글 요청 [REQUEST 0x0E]
 @Getter
 @Setter
 public class RequestLikeTogglePacket implements RequestPacket {

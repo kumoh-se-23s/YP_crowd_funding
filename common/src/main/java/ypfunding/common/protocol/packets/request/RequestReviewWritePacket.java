@@ -7,7 +7,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 리뷰·별점 작성 요청 [REQUEST 0x0F]
+// 리뷰·별점 작성 요청 [REQUEST 0x0D]
 @Getter
 @Setter
 public class RequestReviewWritePacket implements RequestPacket {

@@ -8,7 +8,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 import java.nio.ByteBuffer;
 
 @Getter @Setter
-// 비밀번호 변경 요청 [REQUEST 0x05]
+// 비밀번호 변경 요청 [REQUEST 0x04]
 public class RequestPasswordChangePacket implements RequestPacket {
 
     private String currentPassword;

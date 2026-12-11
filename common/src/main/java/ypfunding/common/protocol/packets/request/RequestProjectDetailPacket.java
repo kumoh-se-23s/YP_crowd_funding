@@ -6,7 +6,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 프로젝트 상세 요청 [REQUEST 0x09]
+// 프로젝트 상세 요청 [REQUEST 0x08]
 @Getter
 @Setter
 public class RequestProjectDetailPacket implements RequestPacket {

@@ -101,16 +101,6 @@ public final class FileUtil {
     }
 
     /**
-     * 두 디렉토리 경로가 서로 다른 로컬 디렉토리인지 확인한다. (동일 경로면 false)
-     */
-    public static boolean isDifferentDirectory(Path sourceDir, Path targetDir) {
-        if (sourceDir == null || targetDir == null) {
-            return false;
-        }
-        return !sourceDir.toAbsolutePath().normalize().equals(targetDir.toAbsolutePath().normalize());
-    }
-
-    /**
      * 원본 로컬 파일 경로에서 이미지를 읽어 업로드용 ImageDTO로 생성한다.
      */
     public static ImageDTO readImageFromFile(Path sourceFilePath) throws IOException {

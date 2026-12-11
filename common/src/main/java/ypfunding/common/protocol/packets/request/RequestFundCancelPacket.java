@@ -7,7 +7,7 @@ import ypfunding.common.protocol.packets.RequestPacket;
 
 import java.nio.ByteBuffer;
 
-// 후원 취소 요청 [REQUEST 0x0D]
+// 후원 취소 요청 [REQUEST 0x0B]
 @Getter
 @Setter
 public class RequestFundCancelPacket implements RequestPacket {

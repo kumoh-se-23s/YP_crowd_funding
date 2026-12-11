@@ -4,10 +4,7 @@ import ypfunding.common.dto.ImageDTO;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLDelete;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLInsert;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
-import ypfunding.server.persistence.dao.dynamicsql.builder.SQLUpdate;
-import ypfunding.server.persistence.dao.dynamicsql.col.ColumnSelector;
 import ypfunding.server.persistence.dao.dynamicsql.col.DirectColumnSelector;
-import ypfunding.server.persistence.dao.dynamicsql.col.UpdateSelector;
 import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
 import ypfunding.server.persistence.dao.dynamicsql.op.ArithmeticConditionOperator;
 import ypfunding.server.persistence.dao.dynamicsql.table.DirectReferenceTable;
@@ -37,9 +34,6 @@ public class ImageDAO extends DAO {
         }
     }
 
-    public void fillDataFromResultSet(ImageDTO dto, ResultSet rs) {
-        //TODO
-    }
     // =================================================================
     // 1. CREATE SECTION
     // =================================================================
@@ -87,39 +81,6 @@ public class ImageDAO extends DAO {
     }
 
     /**
-     * 특정 리워드의 이미지 메타데이터(ID, 파일명, MIME 타입)만 조회한다 (IMAGE_DATA 제외).
-     *
-     * @param conn     커넥션
-     * @param rewardId 리워드 ID
-     * @return IMAGE_DATA가 비어있는 ImageDTO (없으면 null)
-     * @throws SQLException DB 오류 발생 시
-     */
-    public ImageDTO findMetadataByRewardId(Connection conn, long rewardId) throws SQLException {
-        ColumnSelector[] metaColumns = new ColumnSelector[]{
-                new DirectColumnSelector(Columns.IMAGE_ID),
-                new DirectColumnSelector(Columns.REWARD_ID),
-                new DirectColumnSelector(Columns.NAME),
-                new DirectColumnSelector(Columns.TYPE)
-        };
-        try (ResultSet rs = new SQLSelect(metaColumns, new DirectReferenceTable(Tables.IMAGE))
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(Columns.REWARD_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(rewardId)))
-                .execute(conn)) {
-            if (rs.next()) {
-                ImageDTO dto = new ImageDTO();
-                dto.setImageId(rs.getLong(Columns.IMAGE_ID.name));
-                dto.setRewardId(rs.getLong(Columns.REWARD_ID.name));
-                dto.setName(rs.getString(Columns.NAME.name));
-                dto.setType(rs.getString(Columns.TYPE.name));
-                return dto;
-            }
-            return null;
-        }
-    }
-
-    /**
      * 특정 리워드의 이미지 전체(IMAGE_DATA BLOB 포함)를 조회한다.
      * 트랜잭션(Connection)이 닫힌 뒤에도 Service 밖에서 안전하게 바이트를 읽을 수 있도록
      * 메모리에 복사된 SerialBlob으로 변환하여 담아 반환한다.
@@ -153,28 +114,6 @@ public class ImageDAO extends DAO {
         return dto;
     }
 
-    // =================================================================
-    // 3. UPDATE SECTION
-    // =================================================================
-    /**
-     * 리워드의 이미지 수정 기능
-     * @param conn     커넥션
-     * @param imageDTO 수정할 이미지 정보
-     * @return 영향받은 행 수
-     * @throws SQLException DB 오류 발생 시
-     */
-    public int update(Connection conn, ImageDTO imageDTO) throws SQLException {
-        return new SQLUpdate(Tables.IMAGE, new UpdateSelector[]{
-                new UpdateSelector(Columns.NAME, new UserValueToken(imageDTO.getName())),
-                new UpdateSelector(Columns.TYPE, new UserValueToken(imageDTO.getType())),
-                new UpdateSelector(Columns.IMAGE_DATA, new UserValueToken(imageDTO.getImageData()))
-        })
-                .addCondition(new BasicCondition(
-                        new ColumnValueToken(Columns.REWARD_ID),
-                        ArithmeticConditionOperator.EQ,
-                        new UserValueToken(imageDTO.getRewardId())))
-                .execute(conn);
-    }
     // =================================================================
     // 4. DELETE SECTION
     // =================================================================

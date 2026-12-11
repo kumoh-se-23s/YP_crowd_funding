@@ -24,11 +24,6 @@ public class LikesDAO extends DAO {
         }
     }
 
-    public void fillDataFromResultSet(LikeDTO dto, ResultSet rs) throws SQLException{
-        dto.setUserId(rs.getLong(Columns.USER_ID.toString()));
-        dto.setProjectId(rs.getLong(Columns.PROJECT_ID.toString()));
-    }
-
     // =================================================================
     // 1. CREATE SECTION
     // =================================================================

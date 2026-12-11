@@ -8,12 +8,6 @@ public class DomainRules {
     }
 
     //프로젝트-------------------------
-    //프로젝트 하나 당 최소 카테고리 수
-    //TODO: 조건 정확히 파악 후 수정 필요
-    public static final int MIN_CATEGORIES_PER_PROJECT = 2;
-    //프로젝트 하나 당 최대 카테고리 수
-    //TODO: 조건 정확히 파악 후 수정 필요
-    public static final int MAX_CATEGORIES_PER_PROJECT = 2;
     //프로젝트 하나 당 최소 리워드 수
     public static final int MIN_REWARDS_PER_PROJECT = 2;
 
@@ -33,7 +27,7 @@ public class DomainRules {
 
     //리워드 이미지----------------------------
     //이미지 최대 크기
-    //TODO: DB에서 16MB로 제한되어있긴한데 통신 부담 보면서 조절하기 위해 상수화해서 자바에서도 관리
+    //DB(MEDIUMBLOB)는 16MB까지 받지만 전송 부담을 줄이려고 5MB로 제한
     public static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024; //5MB
 
     //문자열 최대 길이 ( = VARCHAR 길이)-------------

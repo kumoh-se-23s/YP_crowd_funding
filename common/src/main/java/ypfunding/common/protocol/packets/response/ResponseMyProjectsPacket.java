@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 내 프로젝트 목록·검색 응답 [RESPONSE 0x0A]
+// 내 프로젝트 목록·검색 응답 [RESPONSE 0x08]
 @Getter
 @Setter
 public class ResponseMyProjectsPacket implements ResponsePacket {

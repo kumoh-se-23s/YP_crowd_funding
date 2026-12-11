@@ -8,7 +8,7 @@ import ypfunding.server.bootstrap.AppContext;
 
 import java.util.List;
 
-// 리워드 목록 핸들러 [REQUEST 0x0A → RESPONSE 0x06]
+// 리워드 목록 핸들러 [REQUEST 0x09 → RESPONSE 0x05]
 // 리워드 목록은 RewardService(접근 권한 확인 포함)로 받고, 남은 수량은 FundService로 붙인다
 public class RewardListPacketHandler implements RequestHandler<RequestRewardListPacket> {
 

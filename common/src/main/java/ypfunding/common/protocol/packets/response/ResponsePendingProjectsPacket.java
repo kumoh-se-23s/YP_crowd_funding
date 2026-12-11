@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 승인 대기 목록·검색 응답 [RESPONSE 0x0D]
+// 승인 대기 목록·검색 응답 [RESPONSE 0x0A]
 @Getter
 @Setter
 public class ResponsePendingProjectsPacket implements ResponsePacket {

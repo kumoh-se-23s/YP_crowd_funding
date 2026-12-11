@@ -6,7 +6,6 @@ import ypfunding.server.persistence.dao.dynamicsql.builder.SQLSelect;
 import ypfunding.server.persistence.dao.dynamicsql.builder.SQLUpdate;
 import ypfunding.server.persistence.dao.dynamicsql.col.ColumnSelector;
 import ypfunding.server.persistence.dao.dynamicsql.col.DirectColumnSelector;
-import ypfunding.server.persistence.dao.dynamicsql.col.SimpleOrderBySelector;
 import ypfunding.server.persistence.dao.dynamicsql.col.UpdateSelector;
 import ypfunding.server.persistence.dao.dynamicsql.condition.BasicCondition;
 import ypfunding.server.persistence.dao.dynamicsql.condition.Condition;
@@ -17,11 +16,8 @@ import ypfunding.server.persistence.dao.dynamicsql.token.UserValueToken;
 
 import java.sql.*;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 public class UsersDAO extends DAO {
-
 
     public enum Columns implements ColumnsEnum {
         USER_ID("user_id"),
@@ -60,14 +56,6 @@ public class UsersDAO extends DAO {
         return dto;
     }
 
-    private List<UserDTO> toDTOList(ResultSet rs) throws SQLException {
-        List<UserDTO> result = new ArrayList<>();
-        while (rs.next()) {
-            result.add(toDTO(rs));
-        }
-        return result;
-    }
-
     // =================================================================
     // 2. READ SECTION
     // =================================================================
@@ -77,23 +65,6 @@ public class UsersDAO extends DAO {
                 .addCondition(eq(Columns.USER_ID, userId))
                 .execute(conn)) {
             return rs.next() ? toDTO(rs) : null;
-        }
-    }
-
-    public List<UserDTO> getAllAdmins(Connection conn) throws SQLException {
-        try (ResultSet rs = selectUsers()
-                .addCondition(eq(Columns.USERTYPE, UserType.ADMIN.name()))   //enum은 이름 문자열로
-                .orderBy(new SimpleOrderBySelector(Columns.USER_ID, true))
-                .execute(conn)) {
-            return toDTOList(rs);
-        }
-    }
-
-    public List<UserDTO> getAllUsers(Connection conn) throws SQLException {
-        try (ResultSet rs = selectUsers()
-                .orderBy(new SimpleOrderBySelector(Columns.USER_ID, true))
-                .execute(conn)) {
-            return toDTOList(rs);
         }
     }
 
@@ -127,6 +98,5 @@ public class UsersDAO extends DAO {
     private static Condition eq(ColumnsEnum column, Object value) {
         return new BasicCondition(new ColumnValueToken(column), ArithmeticConditionOperator.EQ, new UserValueToken(value));
     }
-
 
 }

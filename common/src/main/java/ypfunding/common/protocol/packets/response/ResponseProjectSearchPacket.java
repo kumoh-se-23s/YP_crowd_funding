@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-// 프로젝트명 검색 응답 [RESPONSE 0x03]
+// 프로젝트명 검색 응답 [RESPONSE 0x02]
 @Getter
 @Setter
 public class ResponseProjectSearchPacket implements ResponsePacket {

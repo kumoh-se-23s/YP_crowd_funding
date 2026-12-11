@@ -26,7 +26,6 @@ public class AppContext implements AutoCloseable {
     private final UsersDAO usersDAO;
     private final LikesDAO likesDAO;
     private final ProjectsDAO projectsDAO;
-    private final CategoryDAO categoryDAO;
     private final ImageDAO imageDAO;
     private final RejectDAO rejectsDAO;
     private final FundsDAO fundsDAO;
@@ -45,10 +44,6 @@ public class AppContext implements AutoCloseable {
     private final UserService userService;
     @Getter
     private final AdminService adminService;
-    @Getter
-    private final MakerService makerService;
-    @Getter
-    private final SupporterService supporterService;
     @Getter
     private final ProjectService projectService;
     @Getter
@@ -84,7 +79,6 @@ public class AppContext implements AutoCloseable {
             this.usersDAO = new UsersDAO();
             this.likesDAO = new LikesDAO();
             this.projectsDAO = new ProjectsDAO();
-            this.categoryDAO = new CategoryDAO();
             this.imageDAO = new ImageDAO();
             this.rejectsDAO = new RejectDAO();
             this.fundsDAO = new FundsDAO();
@@ -97,11 +91,9 @@ public class AppContext implements AutoCloseable {
             this.authService = new AuthService(transactionManager, userManagedDAO, clock);
             this.userService = new UserService(transactionManager, usersDAO);
             this.adminService = new AdminService(transactionManager, usersDAO, projectsDAO, rejectsDAO);
-            this.makerService = new MakerService(transactionManager, usersDAO);
             this.projectService = new ProjectService(transactionManager, projectsDAO, rewardsDAO, imageDAO, reviewsDAO);
             this.projectQueryService = new ProjectQueryService(transactionManager);
             this.rewardService = new RewardService(transactionManager, projectsDAO, rewardsDAO, imageDAO);
-            this.supporterService = new SupporterService(transactionManager, usersDAO);
             this.likeService = new LikeService(transactionManager, likesDAO, projectsDAO, clock);
             this.fundService = new FundService(transactionManager, fundsDAO, canceledFundsDAO, rewardsDAO, projectsDAO, fundQueryDAO, clock);
             this.reviewService = new ReviewService(transactionManager, reviewsDAO, fundsDAO, fundQueryDAO, clock);

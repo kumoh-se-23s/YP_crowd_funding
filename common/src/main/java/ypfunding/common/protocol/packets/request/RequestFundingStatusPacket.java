@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
 
 @Getter
 @Setter
-// 펀딩 현황 요청 [REQUEST 0x16]
+// 펀딩 현황 요청 [REQUEST 0x12]
 public class RequestFundingStatusPacket implements RequestPacket {
 
     private long projectId;

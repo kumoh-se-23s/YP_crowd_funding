@@ -37,16 +37,10 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * 메이커·서포터·관리자 공통으로 호출되는 프로젝트 상세 보기 화면
- * - [B 구현]: 프로젝트 상세 정보(제공시기=종료일), 리워드 목록, 최신순 리뷰 출력 + 리워드 대표 이미지 다른 로컬 디렉토리 다운로드
- * - [D 연동]: 서포터(SUPPORTER)에게만 2·3번 메뉴를 노출하고 SupporterActionView 메서드를 호출
+ * - 프로젝트 상세 정보(제공시기=종료일), 리워드 목록, 최신순 리뷰 출력 + 리워드 대표 이미지 다른 로컬 디렉토리 다운로드
+ * - 서포터(SUPPORTER)에게만 2·3번 메뉴를 노출하고 SupporterActionView 메서드를 호출
  */
 public class ProjectDetailCliView {
-
-    /**
-     * 같은 클라이언트 세션에서 메이커가 이미지를 업로드할 때 사용한 원본 디렉토리를 기억해 두어,
-     * 다운로드 시 사용자가 엔터를 쳐도 원본 디렉토리와 다른지 비교할 수 있게 돕는 보조 캐시.
-     */
-    private static Path lastUploadedSourceDir;
 
     // 다운로드 저장 폴더: 클라이언트 실행 위치 아래 images 고정 (원본 이미지 위치와 분리)
     private static final Path DOWNLOAD_DIR = Path.of("images").toAbsolutePath().normalize();
@@ -57,17 +51,6 @@ public class ProjectDetailCliView {
     public ProjectDetailCliView(ClientNetworkConnector connector) {
         this.connector = connector;
         this.supporterActionView = new SupporterActionView(connector);
-    }
-
-    /**
-     * 메이커가 대표 이미지를 업로드할 때 사용한 원본 디렉토리를 기록
-     *
-     * @param sourceDir 원본 이미지가 위치한 디렉토리 경로
-     */
-    public static void recordUploadedSourceDir(Path sourceDir) {
-        if (sourceDir != null) {
-            lastUploadedSourceDir = sourceDir.toAbsolutePath().normalize();
-        }
     }
 
     /**
@@ -229,8 +212,7 @@ public class ProjectDetailCliView {
     }
 
     /**
-     * 리워드 대표 이미지를 서버에서 내려받아 클라이언트 실행 위치의 images 폴더에 저장한다.
-     * (개발명세서 §9: 이미지 파일 저장은 클라이언트가 FileUtil로 수행)
+     * 리워드 대표 이미지를 서버에서 내려받아 클라이언트 실행 위치의 images 폴더에 저장
      */
     private void handleDownloadRewardImage(ProjectDetailDTO detail, List<RewardDTO> rewards) {
         List<Long> imageRewardIds = detail.getRewardIdsWithImage();
@@ -274,7 +256,7 @@ public class ProjectDetailCliView {
     }
 
     // =========================================================================
-    // 네트워크 요청 헬퍼 (패킷 0x09 -> 0x05, 리워드 남은 수량, 이미지 다운로드)
+    // 네트워크 요청 헬퍼 (패킷 0x08 -> 0x04, 리워드 남은 수량, 이미지 다운로드)
     // =========================================================================
 
     private ProjectDetailDTO fetchProjectDetail(long projectId) {

@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// 펀딩 현황 응답 [RESPONSE 0x0B]
+// 펀딩 현황 응답 [RESPONSE 0x09]
 @Getter
 @Setter
 public class ResponseFundingStatusPacket implements ResponsePacket {

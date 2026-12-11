@@ -15,18 +15,15 @@ import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
 import java.util.Iterator;
-import java.util.Scanner;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
 
 public class ClientTCPConnector implements ClientNetworkConnector {
 
     private final Selector selector;
     private final SocketChannel dstSocket;
     private final TLSConnection connection;
-    private final Scanner scanner;
     private final boolean connectedAtStart;
     private final ThreadPool threadPool;
     private final AtomicBoolean started = new AtomicBoolean();
@@ -45,7 +42,6 @@ public class ClientTCPConnector implements ClientNetworkConnector {
             SelectionKey key = dstSocket.register(selector,
                     connectedAtStart ? SelectionKey.OP_READ : SelectionKey.OP_CONNECT);
             connection = new TLSConnection(engine, threadPool, key, dstSocket);
-            scanner = new Scanner(System.in);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to create network connection", e);
         }
@@ -108,17 +104,6 @@ public class ClientTCPConnector implements ClientNetworkConnector {
         }
     }
 
-    public <S extends Packet, R extends Packet> R sendAndWaitReply(S packetToSend, Class<R> packetToReceiveClass)
-            throws TimeoutException {
-        sendPacket(packetToSend);
-        try {
-            return connection.awaitPacket(packetToReceiveClass, NetworkConstants.TIMEOUT_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting for reply", e);
-        }
-    }
-
     @Override
     public Packet request(Packet packetToSend) throws TimeoutException {
         return request(packetToSend, NetworkConstants.TIMEOUT_MS);
@@ -167,24 +152,6 @@ public class ClientTCPConnector implements ClientNetworkConnector {
             loopDone.countDown();
         }
         threadPool.close();
-//        scanner.close();
     }
 
-    @Override
-    public void pause(Consumer<String> consoleInput) {
-        while (loopDone.getCount() > 0 && scanner.hasNextLine()) {
-            String input = scanner.nextLine();
-            //TODO switch input
-            consoleInput.accept(input);
-            if (input.equals("exit")) break;
-        }
-        closeRequested = true;
-        selector.wakeup();
-        try {
-            loopDone.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            LogUtil.logError("Unexpected interrupt");
-        }
-    }
 }

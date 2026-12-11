@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 
 @Getter
 @Setter
-// 승인 대기 목록·검색 요청 [REQUEST 0x18]
+// 승인 대기 목록·검색 요청 [REQUEST 0x13]
 public class RequestPendingProjectsPacket implements RequestPacket {
 
     private String projectName; // null/빈값이면 전체 PENDING 조회

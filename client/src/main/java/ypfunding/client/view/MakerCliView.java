@@ -37,9 +37,9 @@ import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
 /**
- * - [1·2] 프로젝트 기본 정보 + 단일 카테고리 + 리워드(최소 2개) 및 대표 이미지 등록 신청 (0x11)
- * - [3] 반려된 프로젝트 거절 사유 확인 및 수정·재신청 (0x12)
- * - [4] 프로젝트별 펀딩 현황 보기: 총 금액, 리워드별 신청/남은 수량, 서포터·배송지 (0x16)
+ * - [1·2] 프로젝트 기본 정보 + 단일 카테고리 + 리워드(최소 2개) 및 대표 이미지 등록 신청 (0x0F)
+ * - [3] 반려된 프로젝트 거절 사유 확인 및 수정·재신청 (0x10)
+ * - [4] 프로젝트별 펀딩 현황 보기: 총 금액, 리워드별 신청/남은 수량, 서포터·배송지 (0x12)
  * - [5·14-상세] 프로젝트 상세 보기 및 최신순 리뷰 / 이미지 다운로드 연결 (ProjectDetailCliView)
  */
 public class MakerCliView {
@@ -88,7 +88,7 @@ public class MakerCliView {
     }
 
     // =========================================================================
-    // 1. 프로젝트 등록 신청 [REQUEST 0x11 -> RESULT]
+    // 1. 프로젝트 등록 신청 [REQUEST 0x0F -> RESULT]
     // =========================================================================
 
     private void handleRegisterProject() {
@@ -207,9 +207,6 @@ public class MakerCliView {
                     ConsoleIO.printlnError("이미지 크기는 최대 5MB를 초과할 수 없습니다.");
                     continue;
                 }
-                // 상세 화면에서 다운로드 시 원본 디렉토리 비교에 활용하도록 업로드 원본 디렉토리 기록
-                ProjectDetailCliView.recordUploadedSourceDir(filePath.toAbsolutePath().normalize().getParent());
-
                 System.out.printf(" -> [로드 완료] 파일명: %s | 형식: %s | 크기: %,d bytes%n",
                         imageDTO.getName(), imageDTO.getType(), imageDTO.getImageData().length);
                 return imageDTO;
@@ -220,7 +217,7 @@ public class MakerCliView {
     }
 
     // =========================================================================
-    // 2. 내 프로젝트 목록 및 상세 관리 [REQUEST 0x15 -> RESPONSE 0x0A]
+    // 2. 내 프로젝트 목록 및 상세 관리 [REQUEST 0x11 -> RESPONSE 0x08]
     // =========================================================================
 
     private void handleManageMyProjects() {
@@ -303,7 +300,7 @@ public class MakerCliView {
     }
 
     // =========================================================================
-    // 2-2. 프로젝트별 펀딩 현황 보기 [REQUEST 0x16 -> RESPONSE 0x0B]
+    // 2-2. 프로젝트별 펀딩 현황 보기 [REQUEST 0x12 -> RESPONSE 0x09]
     // =========================================================================
 
     private void handleShowFundingStatus(long projectId) {
@@ -373,7 +370,7 @@ public class MakerCliView {
     }
 
     // =========================================================================
-    // 2-3. 반려 프로젝트 사유 확인 및 수정·재신청 [REQUEST 0x12 -> RESULT]
+    // 2-3. 반려 프로젝트 사유 확인 및 수정·재신청 [REQUEST 0x10 -> RESULT]
     // =========================================================================
 
     private boolean handleResubmitRejectedProject(ProjectQueryDTO selectedProject) {
@@ -557,7 +554,7 @@ public class MakerCliView {
     }
 
     // =========================================================================
-    // 네트워크 요청 헬퍼 (패킷 0x15, 0x16, 0x09 등)
+    // 네트워크 요청 헬퍼 (패킷 0x11, 0x12, 0x08 등)
     // =========================================================================
 
     private List<ProjectQueryDTO> fetchMyProjects() {
