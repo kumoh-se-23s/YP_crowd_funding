@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 public enum SupporterSortType {
     LATEST("최신순"),
     AMOUNT("모집금액순"),
-    ENDSOON("마감임박순");
+    ENDSOON("마감임박순"),
+    LIKES("좋아요순");
 
     private final String displayName;
 }
