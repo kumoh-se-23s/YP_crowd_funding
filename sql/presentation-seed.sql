@@ -63,7 +63,7 @@ INSERT INTO projects (project_id, user_id, title, description, goal, duration, s
 (1, 2, '스마트 미니 가습기',        '책상 위에 두는 저소음 미니 가습기입니다. 무드등 겸용.',             1000000, 35, NOW() - INTERVAL 10 DAY, 'APPROVED', 'TECH_HOME_APPLIANCES'),
 (2, 2, '핸드드립 원두 정기배송',    '매달 로스팅한 스페셜티 원두를 보내드리는 정기배송입니다.',          300000,  14, NOW() - INTERVAL 25 DAY, 'APPROVED', 'FOOD'),
 (3, 3, '반려견 산책 GPS 목걸이',    '앱으로 산책 경로와 위치를 확인하는 GPS 목걸이입니다.',              2000000, 30, NOW() - INTERVAL 2 DAY,  'APPROVED', 'PET'),
-(4, 3, '캠핑 감성 LED 랜턴',        '3단계 밝기 조절과 충전식 배터리를 갖춘 캠핑 랜턴입니다.',           500000,  10, NOW() - INTERVAL 6 DAY,  'APPROVED', 'SPORTS'),
+(4, 3, '캠핑 감성 무선 LED 랜턴',        '3단계 밝기 조절과 충전식 배터리를 갖춘 캠핑 랜턴입니다.',           500000,  10, NOW() - INTERVAL 6 DAY,  'APPROVED', 'SPORTS'),
 (5, 3, '대나무 칫솔 구독',          '석 달마다 대나무 칫솔을 보내드리는 구독 서비스입니다.',             200000,  10, NOW() - INTERVAL 20 DAY, 'APPROVED', 'HOME_LIVING'),
 (6, 2, '스마트 무드등',             '음악에 맞춰 색이 바뀌는 무드등입니다.',                             1000000, 7,  NOW() - INTERVAL 15 DAY, 'APPROVED', 'DESIGN'),
 (7, 3, '무선 충전 패드',            '스마트폰과 이어폰을 함께 올려 두는 15W 무선 충전 패드입니다.',     400000,  21, NOW() - INTERVAL 1 DAY,  'APPROVED', 'TECH_HOME_APPLIANCES'),
