@@ -133,8 +133,7 @@ public class ProjectDetailCliView {
                 : String.format("승인 대기 중 (펀딩 기간: %d일)", projectDTO.getDuration());
 
         String deliveryDateText = (detail.getRewardDeliveryDate() != null)
-                ? DateTimeUtil.formatDate(detail.getRewardDeliveryDate()) + " (펀딩 종료일)"
-                : "펀딩 종료일 (승인 후 확정)";
+                ? DateTimeUtil.formatDate(detail.getRewardDeliveryDate()) : "펀딩 종료일 (승인 후 확정)";
 
         // 서포터: 누른 상태면 ♥, 안 누른 상태면 ♡ + (좋아요 수). 메이커·관리자는 수만 표시
         String likeText = isSupporter
