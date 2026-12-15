@@ -1,22 +1,9 @@
--- =====================================================================
--- [최종 시연용] 사전 데이터 - 기능 구현 여부 표 1~19번 순서 시연
---
--- 실행 순서: schema.sql 실행 직후 같은 DB에 이 파일을 실행
---   mysql -u <계정> -p --default-character-set=utf8mb4 <DB이름> < sql/schema.sql
---   mysql -u <계정> -p --default-character-set=utf8mb4 <DB이름> < sql/presentation-seed.sql
---   (--default-character-set=utf8mb4 를 빼면 한글이 깨짐)
---
--- 날짜는 모두 NOW() 기준 상대값 → 언제 실행해도 진행 중/마감 상태가 같게 만들어짐
--- 비밀번호 해시 = SHA-256(salt + 비밀번호) 소문자 hex (PasswordHasher와 같은 방식)
--- salt는 아이디로 만든 고정값 MD5('yp-seed-' + 아이디) (32자 hex)
--- =====================================================================
-
 -- ---------------------------------------------------------------------
 -- 계정 (아이디 / 비밀번호)
---   admin1 / adminpw                       관리자
---   maker1, maker2 / makerpw               메이커 (시연은 maker1)
---   supporter1 ~ supporter6 / supporterpw  서포터 (시연은 supporter1, 나머지는 후원·좋아요 데이터용)
---   user01 ~ user20 / userpw               동시 신청(제공 수량 동시성 제어)용 서포터
+--   admin1 / adminpw
+--   maker1, maker2 / makerpw
+--   supporter1 ~ supporter6 / supporterpw
+--   user01 ~ user20 / userpw  동시 신청용 서포터
 -- ---------------------------------------------------------------------
 INSERT INTO users (user_id, login_id, password, salt, name, address, usertype, regdate)
 SELECT id, login_id, SHA2(CONCAT(MD5(CONCAT('yp-seed-', login_id)), pw), 256), MD5(CONCAT('yp-seed-', login_id)),
@@ -48,16 +35,15 @@ FROM n;
 
 -- ---------------------------------------------------------------------
 -- 프로젝트
---   1 진행 중   maker1 테크·가전 스마트 미니 가습기       → [4] 펀딩 현황 (서포터 5명, 리워드별 신청/남은 수량)
---   2 마감 성공 maker1 푸드      핸드드립 원두 정기배송   → [5] 리뷰 최신순, [18] supporter1 리뷰 작성
---   3 진행 중   maker2 반려동물  반려견 산책 GPS 목걸이   → [19] 동시성 (얼리버드 남은 수량 5개)
---   4 진행 중   maker2 스포츠    캠핑 감성 LED 랜턴       → [13] 마감임박, [15] supporter1 후원 취소
---   5 마감 성공 maker2 홈·리빙   대나무 칫솔 구독         → [9] 달성률 1위
---   6 마감 실패 maker1 디자인    스마트 무드등            → [17] 마감·실패 표시
---   7 진행 중   maker2 테크·가전 무선 충전 패드           → [12] 카테고리 필터 결과 2건 이상
---   8 승인 대기 maker2 스포츠    캠핑용 접이식 의자       → [7] 관리자 거절
---   9 반려      maker1 굿즈      한정판 일러스트 굿즈 세트 → [3] 반려 사유 확인·수정·재신청 (대표 이미지 유지)
---   [1][2]에서 maker1이 새로 등록하는 프로젝트가 [6] 승인, [14] 상세·이미지·후원, [16] 좋아요 대상
+--   1 진행 중   maker1 테크·가전 스마트 미니 가습기
+--   2 마감 성공 maker1 푸드      핸드드립 원두 정기배송
+--   3 진행 중   maker2 반려동물  반려견 산책 GPS 목걸이
+--   4 진행 중   maker2 스포츠    캠핑 감성 LED 랜턴
+--   5 마감 성공 maker2 홈·리빙   대나무 칫솔 구독
+--   6 마감 실패 maker1 디자인    스마트 무드등
+--   7 진행 중   maker2 테크·가전 무선 충전 패드
+--   8 승인 대기 maker2 스포츠    캠핑용 접이식 의자
+--   9 반려      maker1 굿즈      한정판 일러스트 굿즈 세트
 -- ---------------------------------------------------------------------
 INSERT INTO projects (project_id, user_id, title, description, goal, duration, start_date, approval_status, category_name) VALUES
 (1, 2, '스마트 미니 가습기',        '책상 위에 두는 저소음 미니 가습기입니다. 무드등 겸용.',             1000000, 35, NOW() - INTERVAL 10 DAY, 'APPROVED', 'TECH_HOME_APPLIANCES'),
@@ -70,13 +56,11 @@ INSERT INTO projects (project_id, user_id, title, description, goal, duration, s
 (8, 3, '캠핑용 접이식 의자',        '무게 900g의 접이식 캠핑 의자입니다.',                               500000,  20, NULL,                    'PENDING',  'SPORTS'),
 (9, 2, '한정판 일러스트 굿즈 세트', '작가 일러스트 엽서와 스티커 세트입니다.',                           300000,  14, NULL,                    'REJECTED', 'GOODS');
 
--- 반려 사유 (9번)
+-- 반려 사유
 INSERT INTO reject (project_id, reason, created_at) VALUES
 (9, '리워드 구성(엽서 매수, 스티커 크기)이 설명에 구체적으로 적혀 있지 않습니다. 보완 후 재신청해 주세요.', NOW() - INTERVAL 1 DAY);
 
--- ---------------------------------------------------------------------
--- 리워드 (stock 0 = 무제한)
--- ---------------------------------------------------------------------
+-- 리워드
 INSERT INTO rewards (reward_id, project_id, name, price, description, stock) VALUES
 (1,  1, '얼리버드 가습기',        39000,  '가습기 1대 (얼리버드 한정)',        10),
 (2,  1, '기본 가습기',            45000,  '가습기 1대',                        0),
@@ -105,8 +89,7 @@ INSERT INTO image (reward_id, name, type, image_data) VALUES
 (18, 'postcard.png',   'image/png', 0x89504E470D0A1A0A0000000D49484452000000A0000000A0080200000004ADF07A000001C24944415478DAEDDB318E41411CC7F131710EB55AA3DD6A0FE02C8EE12C0EA0D26AD4AF5639804AA590488442BC65F37EF3F996AC48DE27FF59BC99D1F9742CCAADBA0480055880055880055880010BB0000BB0000BB000031660011660011660011660C0022CC0022CC0022CC080055880055880055880010BB0000BB0000BB0000B306001166001D6E71AFFD71B2F173FAD5DEBD57A6B8205588358A26FCDA693EC4BBCEF0E265880055880010BB0000BB0000BB000031660011660015649BBE1FF9D36BBEEF1C1DFF91470A0EBE3B3C1D2E336699FFE712473A5DBF3558087A19B6A5CE9661B57BAD9C6956EB6B11F3A8A5FB29A1BDFA42136C1265880F3D6E79855DA049B60011660011660B508FCB91BF5015B004CB00916E0C8553A638B960936C14D0E71CC0ECBA809FE2B95A4FDB3694B747F9BB0DDD181FF83FB08E5ED7DCFFC90F59E53E4C986D8A32B57AD17EFD83B9B34F85176BAB03422ED7BB0000BB0000BB0000B306001166001166001166001062CC0022CC0022CC0020C5880055880559A39BAB2EF0E184CB000EB59A3F3E9E82A9860011660011660011660C0022CC0022CC0022CC0800558800558800558800518B0000BB0000BB000EBAE0B4D984F2AC2B82A980000000049454E44AE426082);
 
 -- ---------------------------------------------------------------------
--- 후원 (한 서포터는 한 프로젝트에 한 번, 리워드 하나, 수량 1~10)
---   총 펀딩 금액 / 달성률 / 서포터 수 (관리자 정렬 [9]에서 순서가 서로 다르게 나오도록 구성)
+-- 후원
 --   1 가습기   338,000 /  33.8% / 5명      2 원두   304,000 / 101.3% / 4명
 --   3 목걸이    89,000 /   4.5% / 1명      4 랜턴   400,000 /  80.0% / 3명 (supporter1 취소 후 270,000 / 54.0% / 2명)
 --   5 칫솔     225,000 / 112.5% / 2명      6 무드등  59,000 /   5.9% / 1명
@@ -139,14 +122,14 @@ INSERT INTO funds (fund_id, user_id, project_id, reward_id, quantity, date) VALU
 (17, 7, 7, 14, 2, NOW() - INTERVAL 20 HOUR),
 (18, 9, 7, 15, 1, NOW() - INTERVAL 10 HOUR);
 
--- 리뷰: 2번(원두) 3개를 날짜를 달리해 넣어 [5] 최신순 정렬이 보이게 함, 5번(칫솔) 1개
+-- 리뷰
 INSERT INTO reviews (fund_id, star, content, date) VALUES
 (7,  5, '산미가 적당해서 매일 아침 잘 마시고 있어요.',       NOW() - INTERVAL 9 DAY),
 (8,  4, '향은 좋은데 분쇄도가 조금 굵었어요.',               NOW() - INTERVAL 8 DAY),
 (9,  5, '포장이 꼼꼼하고 배송도 빨랐습니다.',                NOW() - INTERVAL 7 DAY),
 (14, 5, '칫솔 품질이 좋고 칫솔꽂이도 예뻐요.',               NOW() - INTERVAL 5 DAY);
 
--- 좋아요 (진행 중 프로젝트만): 가습기 4 > 목걸이 3 > 랜턴 2 > 충전 패드 1
+-- 좋아요: 가습기 4 > 목걸이 3 > 랜턴 2 > 충전 패드 1
 INSERT INTO likes (user_id, project_id) VALUES
 (5, 1), (6, 1), (7, 1), (8, 1),
 (5, 3), (6, 3), (9, 3),
